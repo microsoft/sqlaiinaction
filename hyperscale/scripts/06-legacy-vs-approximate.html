@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Demo 3 - Legacy vs WITH APPROXIMATE</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #1e1e1e; color: #d4d4d4; margin: 0; padding: 16px; font-size: 13px; }
+  h1 { color: #569cd6; margin-bottom: 4px; font-size: 20px; }
+  .meta { color: #808080; font-size: 11px; margin-bottom: 16px; }
+  h2 { color: #4ec9b0; border-bottom: 1px solid #333; padding-bottom: 4px; font-size: 16px; }
+  .prompt { background: #2d2d2d; border-left: 3px solid #569cd6; padding: 6px 12px; margin: 6px 0 10px; font-style: italic; color: #ce9178; font-size: 12px; }
+  .filter { background: #2d2d2d; border-left: 3px solid #dcdcaa; padding: 6px 12px; margin: 4px 0 10px; font-family: 'Cascadia Code', monospace; font-size: 11px; color: #dcdcaa; }
+  .summary-box { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
+  .stat { background: #2d2d2d; border-radius: 6px; padding: 8px 14px; text-align: center; min-width: 80px; }
+  .stat .num { font-size: 20px; font-weight: bold; }
+  .stat .label { font-size: 10px; color: #808080; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 14px; font-size: 11px; }
+  th { background: #264f78; color: #fff; padding: 5px 8px; text-align: left; position: sticky; top: 0; font-size: 11px; }
+  td { padding: 4px 8px; border-bottom: 1px solid #333; }
+  tr:hover { background: #2a2d2e; }
+  .pass { color: #6a9955; font-weight: bold; }
+  .filtered { color: #f44747; font-weight: bold; }
+  .dist { font-family: 'Cascadia Code', monospace; color: #b5cea8; }
+  .narrative { color: #808080; font-size: 11px; max-width: 400px; }
+  .side-by-side { display: flex; gap: 16px; }
+  .side-by-side > div { flex: 1; }
+  .legacy-label { color: #f44747; font-size: 14px; }
+  .approx-label { color: #6a9955; font-size: 14px; }
+  .callout { background: #2d2d2d; border-left: 3px solid #dcdcaa; padding: 8px 14px; margin: 12px 0; color: #d4d4d4; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Legacy CTE Post-filtering vs WITH APPROXIMATE</h1>
+<div class="meta" id="meta"></div>
+<div id="content"></div>
+<script>
+const data = {"title":"Legacy CTE Post-filtering vs WITH APPROXIMATE","prompt":"utterly tapped out and drowning in red ink","filter":"LoanType = SmallBusiness AND CreditScore >= 700","legacyResults":[{"LoanId":65,"LoanType":"SmallBusiness","CreditScore":610,"LoanOutcome":"Denied","Distance":"0.6333","NarrativePreview":"Aspiring e-commerce entrepreneur with no business track record seeking inventory...","FilterResult":"FILTERED OUT"},{"LoanId":86,"LoanType":"Auto","CreditScore":605,"LoanOutcome":"Denied","Distance":"0.6805","NarrativePreview":"Single-income household with poor credit attempting to purchase a new midsize SU...","FilterResult":"FILTERED OUT"},{"LoanId":18,"LoanType":"SmallBusiness","CreditScore":690,"LoanOutcome":"Default","Distance":"0.6822","NarrativePreview":"Small business owner seeking inventory financing for a seasonal product line. Th...","FilterResult":"FILTERED OUT"},{"LoanId":73,"LoanType":"SmallBusiness","CreditScore":625,"LoanOutcome":"Denied","Distance":"0.6863","NarrativePreview":"Aspiring restaurateur seeking to open a third location of a struggling restauran...","FilterResult":"FILTERED OUT"},{"LoanId":19,"LoanType":"SmallBusiness","CreditScore":640,"LoanOutcome":"Denied","Distance":"0.6926","NarrativePreview":"First-time entrepreneur seeking startup capital for a technology venture. No bus...","FilterResult":"FILTERED OUT"}],"approximateResults":[{"LoanId":69,"LoanType":"SmallBusiness","CreditScore":775,"LoanOutcome":"Active","Distance":"0.7622","NarrativePreview":"Precision manufacturing firm purchasing a CNC machining center to expand product...","FilterResult":"PASS"},{"LoanId":17,"LoanType":"SmallBusiness","CreditScore":720,"LoanOutcome":"Active","Distance":"0.7757","NarrativePreview":"Retail entrepreneur seeking expansion capital to open a second location. The exi...","FilterResult":"PASS"},{"LoanId":76,"LoanType":"SmallBusiness","CreditScore":785,"LoanOutcome":"Active","Distance":"0.7839","NarrativePreview":"Third-generation winery expanding barrel storage and building a dedicated tastin...","FilterResult":"PASS"},{"LoanId":16,"LoanType":"SmallBusiness","CreditScore":750,"LoanOutcome":"PaidInFull","Distance":"0.7863","NarrativePreview":"Experienced restaurant owner with 12 years of profitable operations seeking equi...","FilterResult":"PASS"},{"LoanId":62,"LoanType":"SmallBusiness","CreditScore":700,"LoanOutcome":"Active","Distance":"0.7881","NarrativePreview":"Independent auto repair shop seeking equipment upgrades including a new lift, di...","FilterResult":"PASS"}],"summary":{"legacyTotal":5,"legacyPassed":0,"legacyFiltered":5,"approximateTotal":5},"generatedAt":"2026-03-14T16:08:32.880","source":"Demo 3 Step 6 - Legacy vs WITH APPROXIMATE"};
+document.getElementById('meta').textContent = 'Source: ' + data.source + ' | Generated: ' + data.generatedAt;
+const c = document.getElementById('content'), s = data.summary;
+function rt(rows) {
+  return '<table><tr><th>LoanId</th><th>Type</th><th>Score</th><th>Outcome</th><th>Distance</th><th>Result</th><th>Narrative</th></tr>' +
+    rows.map(function(r) {
+      return '<tr><td>' + r.LoanId + '</td><td>' + r.LoanType + '</td><td>' + r.CreditScore + '</td><td>' + r.LoanOutcome + '</td><td class="dist">' + r.Distance + '</td><td class="' + (r.FilterResult === 'PASS' ? 'pass' : 'filtered') + '">' + r.FilterResult + '</td><td class="narrative">' + r.NarrativePreview + '</td></tr>';
+    }).join('') + '</table>';
+}
+c.innerHTML = '<h2>' + data.title + '</h2>' +
+  '<div class="prompt">"' + data.prompt + '"</div>' +
+  '<div class="filter">WHERE ' + data.filter + '</div>' +
+  '<div class="callout">Legacy fetches the 5 nearest vectors ignoring filters, then throws away non-matching rows.<br><strong>WITH APPROXIMATE</strong> keeps traversing the DiskANN graph until it finds 5 rows that satisfy ALL predicates.</div>' +
+  '<div class="summary-box">' +
+  '<div class="stat"><div class="num" style="color:#f44747">' + s.legacyPassed + '/' + s.legacyTotal + '</div><div class="label">Legacy Qualifying</div></div>' +
+  '<div class="stat"><div class="num" style="color:#f44747">' + s.legacyFiltered + '</div><div class="label">Legacy Filtered Out</div></div>' +
+  '<div class="stat"><div class="num" style="color:#6a9955">' + s.approximateTotal + '/' + s.approximateTotal + '</div><div class="label">Approximate Qualifying</div></div>' +
+  '</div><div class="side-by-side"><div><h3 class="legacy-label">Legacy (CTE Post-filter) \u2014 find 5 nearest, THEN filter</h3>' +
+  rt(data.legacyResults) + '</div><div><h3 class="approx-label">WITH APPROXIMATE \u2014 filter DURING DiskANN traversal</h3>' +
+  rt(data.approximateResults) + '</div></div>';
+</script>
+</body>
+</html>

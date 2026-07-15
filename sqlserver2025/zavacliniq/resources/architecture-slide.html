@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280, height=720">
+<title>ZavaClinIQ – SQL Server 2025 + Foundry Local on a Single Edge Device</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 1280px;
+    height: 720px;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #f8f9fc 0%, #eef1f6 40%, #e8ecf2 100%);
+    color: #2d3748;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* subtle grid overlay */
+  body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    padding: 28px 40px 24px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ---- Header ---- */
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #1a202c;
+    letter-spacing: -0.3px;
+  }
+  .header h1 span.zava { color: #0058a3; }
+  .subtitle {
+    font-size: 13px;
+    color: #606a78;
+    margin-bottom: 12px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ---- Boxes ---- */
+  .box {
+    border-radius: 14px;
+    padding: 16px 18px;
+    position: relative;
+    backdrop-filter: blur(6px);
+  }
+  .box-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .box-title .icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Edge Device (outermost) */
+  .edge-device {
+    flex: 1;
+    background: linear-gradient(135deg, rgba(80,80,90,0.06), rgba(80,80,90,0.02));
+    border: 1.5px solid rgba(80,80,90,0.3);
+    box-shadow: 0 2px 10px rgba(80,80,90,0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .edge-device > .box-title { color: #3a4a5a; }
+  .edge-device > .box-title .icon { background: #4a5568; color: #fff; }
+  .edge-device .ws-tag {
+    margin-left: auto;
+    background: rgba(0,88,163,0.1);
+    color: #0058a3;
+    border: 1px solid rgba(0,88,163,0.25);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: none;
+  }
+
+  /* Inner content row (SQL + arrow + Foundry) */
+  .inner {
+    display: flex;
+    gap: 18px;
+    flex: 1;
+    align-items: stretch;
+  }
+
+  /* SQL Server Column */
+  .col-sql {
+    flex: 1.1;
+    display: flex;
+    flex-direction: column;
+  }
+  .sql-box {
+    background: linear-gradient(135deg, rgba(0,120,212,0.08), rgba(0,120,212,0.03));
+    border: 1px solid rgba(0,120,212,0.25);
+    flex: 1;
+    box-shadow: 0 2px 8px rgba(0,120,212,0.06);
+    display: flex;
+    flex-direction: column;
+  }
+  .sql-box .box-title { color: #0058a3; }
+  .sql-box .icon { background: #0078d4; color: #fff; }
+
+  .sql-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 7px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+  .sql-item .step {
+    background: rgba(0,120,212,0.12);
+    color: #0058a3;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .sql-item code {
+    background: rgba(0,120,212,0.08);
+    color: #0058a3;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 11px;
+  }
+  .sql-item .desc { color: #5a6a7a; }
+
+  /* Arrow Column - loopback */
+  .col-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 110px;
+    flex-shrink: 0;
+  }
+  .arrow-label {
+    font-size: 10px;
+    color: #5a6a78;
+    text-align: center;
+    letter-spacing: 0.5px;
+    background: #fff;
+    border: 1px solid rgba(0,0,0,0.1);
+    border-radius: 8px;
+    padding: 6px 8px;
+    line-height: 1.45;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+  }
+  .arrow-label strong { color: #0058a3; font-weight: 700; }
+  .arrow-label .lo {
+    display: block;
+    margin-top: 3px;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    color: #b45309;
+    font-size: 10.5px;
+  }
+
+  /* Foundry Local Column */
+  .col-foundry {
+    flex: 1.25;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Caddy bar */
+  .caddy-bar {
+    background: linear-gradient(90deg, rgba(230,126,34,0.08), rgba(230,126,34,0.03));
+    border: 1px solid rgba(230,126,34,0.25);
+    border-radius: 8px;
+    padding: 7px 11px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: #3a4a5a;
+  }
+  .caddy-bar .badge {
+    background: #e67e22;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }
+  .caddy-bar code {
+    color: #b45309;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 10.5px;
+  }
+
+  /* Foundry Local outer box */
+  .foundry-box {
+    background: linear-gradient(135deg, rgba(0,88,163,0.06), rgba(0,88,163,0.02));
+    border: 1.5px solid rgba(0,88,163,0.28);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 8px rgba(0,88,163,0.06);
+  }
+  .foundry-box .box-title { color: #0058a3; font-size: 12.5px; }
+  .foundry-box .icon { background: #0058a3; color: #fff; }
+
+  /* Model pods */
+  .model-pods {
+    display: flex;
+    gap: 10px;
+    flex: 1;
+    margin-top: 4px;
+  }
+  .model-pod {
+    flex: 1;
+    border-radius: 10px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .model-pod.embed {
+    background: linear-gradient(135deg, rgba(0,150,136,0.1), rgba(0,150,136,0.03));
+    border: 1px solid rgba(0,150,136,0.3);
+  }
+  .model-pod.chat {
+    background: linear-gradient(135deg, rgba(120,60,180,0.09), rgba(120,60,180,0.03));
+    border: 1px solid rgba(140,80,200,0.28);
+  }
+  .model-pod .pod-title {
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0.3px;
+  }
+  .model-pod.embed .pod-title { color: #00695c; }
+  .model-pod.chat  .pod-title { color: #5e2370; }
+  .model-pod .pod-title .runtime {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.4px;
+  }
+  .model-pod.embed .pod-title .runtime {
+    background: #00897b;
+    color: #fff;
+  }
+  .model-pod.chat .pod-title .runtime {
+    background: #7b2d8e;
+    color: #fff;
+  }
+  .model-pod .model-name {
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 11px;
+    margin-left: 1px;
+  }
+  .model-pod.embed .model-name { color: #00695c; }
+  .model-pod.chat  .model-name { color: #5e2370; }
+  .model-pod .detail {
+    font-size: 10.5px;
+    color: #5a6a78;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .model-pod .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .model-pod.embed .chip {
+    background: rgba(0,150,136,0.1);
+    border: 1px solid rgba(0,150,136,0.25);
+    color: #00695c;
+  }
+  .model-pod.chat .chip {
+    background: rgba(120,60,180,0.08);
+    border: 1px solid rgba(140,80,200,0.25);
+    color: #5e2370;
+  }
+  .model-pod .endpoint {
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+    font-size: 10px;
+    color: #5a6a78;
+  }
+
+  /* GPU strip */
+  .gpu-strip {
+    background: linear-gradient(90deg, rgba(118,185,0,0.08), rgba(118,185,0,0.02));
+    border: 1px solid rgba(118,185,0,0.25);
+    border-radius: 8px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: #4d7a00;
+  }
+  .gpu-strip .gpu-icon {
+    background: #2d2d2d;
+    border: 1px solid #444;
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 10px;
+    color: #76b900;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .gpu-strip strong { color: #2d3748; font-weight: 600; }
+  .gpu-strip .runtime-tag {
+    margin-left: auto;
+    font-size: 10px;
+    color: #5a6a78;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+  }
+
+  /* Data sovereignty callout */
+  .callout {
+    margin-top: 10px;
+  }
+  .callout-box {
+    background: linear-gradient(90deg, rgba(200,140,0,0.07), rgba(200,140,0,0.02));
+    border: 1px solid rgba(200,140,0,0.25);
+    border-radius: 10px;
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 4px rgba(200,140,0,0.06);
+  }
+  .callout-box .shield {
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .callout-box .callout-text {
+    font-size: 12px;
+    color: #5a4a20;
+    line-height: 1.45;
+  }
+  .callout-box .callout-text strong {
+    color: #8a6500;
+    font-weight: 700;
+  }
+
+  /* Footer */
+  .footer {
+    font-size: 10px;
+    color: #8090a0;
+    text-align: right;
+    padding-top: 6px;
+    letter-spacing: 0.3px;
+  }
+</style>
+</head>
+<body>
+<div class="slide">
+
+  <!-- Header -->
+  <div class="header">
+    <h1><span class="zava">ZavaClinIQ</span> — AI-Powered Outpatient Clinical Assistant</h1>
+  </div>
+  <div class="subtitle">SQL Server 2025 Vector Search &nbsp;+&nbsp; Foundry Local Inference &nbsp;·&nbsp; Single Edge Device, No Cloud, No Network</div>
+
+  <!-- Edge Device (everything inside) -->
+  <div class="box edge-device">
+    <div class="box-title">
+      <div class="icon">E</div>
+      Edge Device — Outpatient Clinic
+      <span class="ws-tag">Windows Server 2025</span>
+    </div>
+
+    <div class="inner">
+
+      <!-- SQL Server Column -->
+      <div class="col-sql">
+        <div class="box sql-box">
+          <div class="box-title">
+            <div class="icon">S</div>
+            SQL Server 2025
+          </div>
+
+          <div class="sql-item">
+            <div class="step">1</div>
+            <div>
+              <code>CREATE EXTERNAL MODEL</code><br>
+              <span class="desc">Register Foundry Local endpoint as a SQL Server model</span>
+            </div>
+          </div>
+
+          <div class="sql-item">
+            <div class="step">2</div>
+            <div>
+              <code>AI_GENERATE_EMBEDDINGS</code> + <code>CREATE VECTOR INDEX</code><br>
+              <span class="desc">Embed clinical evidence chunks → DiskANN index</span>
+            </div>
+          </div>
+
+          <div class="sql-item">
+            <div class="step">3</div>
+            <div>
+              <code>VECTOR_SEARCH</code> <span class="desc">(DiskANN, cosine)</span><br>
+              <span class="desc">ANN scan → top-K clinical evidence chunks</span>
+            </div>
+          </div>
+
+          <div class="sql-item">
+            <div class="step">4</div>
+            <div>
+              <code>sp_invoke_external_rest_endpoint</code><br>
+              <span class="desc">Phi-4 chat → structured care plan (JSON)</span>
+            </div>
+          </div>
+
+          <div class="sql-item">
+            <div class="step">5</div>
+            <div>
+              <code>care.CarePlanLedger</code> <span class="desc">(append-only)</span><br>
+              <span class="desc">Immutable audit trail of every AI care plan</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loopback Arrow Column -->
+      <div class="col-arrow">
+        <div style="display: flex; align-items: center; width: 100%; height: 34px;">
+          <div style="flex: 1; height: 2px; background: rgba(0,88,163,0.35);"></div>
+          <div class="arrow-label" style="padding: 4px 8px;">
+            <strong>HTTPS</strong><br>
+            <span class="lo">localhost</span>
+          </div>
+          <div style="flex: 1; height: 2px; background: rgba(0,88,163,0.35);"></div>
+        </div>
+      </div>
+
+      <!-- Foundry Local Column -->
+      <div class="col-foundry">
+
+        <!-- Caddy proxy -->
+        <div class="caddy-bar">
+          <span class="badge">CADDY :8445</span>
+          <span>HTTPS reverse proxy &middot; TLS termination</span>
+          <code style="margin-left: auto;">forwards to :5273</code>
+        </div>
+
+        <!-- Foundry Local box -->
+        <div class="box foundry-box">
+          <div class="box-title">
+            <div class="icon">F</div>
+            Foundry Local
+            <span class="runtime" style="margin-left: auto;">CONSOLE DAEMON</span>
+            <span style="font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 11px; color: #0058a3; background: rgba(0,88,163,0.08); border: 1px solid rgba(0,88,163,0.25); border-radius: 5px; padding: 2px 8px; letter-spacing: 0.3px; text-transform: none;">port :5273</span>
+          </div>
+
+          <div class="model-pods">
+
+            <!-- Embeddings pod -->
+            <div class="model-pod embed">
+              <div class="pod-title">
+                Embeddings
+              </div>
+              <div class="model-name">qwen3-embedding-0.6b</div>
+              <div class="detail">
+                <span class="chip">1024 dims</span>
+                <span class="endpoint">/v1/embeddings</span>
+              </div>
+            </div>
+
+            <!-- Chat pod -->
+            <div class="model-pod chat">
+              <div class="pod-title">
+                Chat
+              </div>
+              <div class="model-name">phi-4</div>
+              <div class="detail">
+                <span class="chip">~14B params</span>
+                <span class="endpoint">/v1/chat/completions</span>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- GPU strip -->
+        <div class="gpu-strip">
+          <span class="gpu-icon">GPU</span>
+          <strong>NVIDIA</strong>
+          <span>(optional)</span>
+          <span class="runtime-tag">DirectML / WinML / TensorRT</span>
+        </div>
+
+      </div>
+
+    </div><!-- /inner -->
+
+    <!-- Sovereignty callout (inside edge device to reinforce on-device) -->
+    <div class="callout">
+      <div class="callout-box">
+        <div class="shield">🛡️</div>
+        <div class="callout-text">
+          <strong>Zero cloud calls. Zero network hops.</strong>
+          SQL Server, Foundry Local, and both AI models run on the same Windows Server 2025 box in the clinic.
+          Patient data never leaves the device — even the inference call is loopback.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /edge-device -->
+
+  <div class="footer">SQL Server 2025 &nbsp;·&nbsp; Foundry Local &nbsp;·&nbsp; Caddy HTTPS &nbsp;·&nbsp; qwen3-embedding-0.6b &nbsp;·&nbsp; phi-4 &nbsp;·&nbsp; DiskANN Vector Index &nbsp;·&nbsp; Append-Only Ledger</div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "results": [
+    {
+      "buildTimeSec": 2984.62,
+      "buildTimeMin": 49.74,
+      "status": "PASSED",
+      "indexSizeMB": 261.58,
+      "server": "localhost",
+      "indexSizeGB": 0.255,
+      "database": "vectorbench",
+      "label": "OLD (before)",
+      "edition": "Enterprise Developer Edition (64-bit) (v17.0.1050.2)"
+    },
+    {
+      "buildTimeSec": 1896.41,
+      "buildTimeMin": 31.61,
+      "status": "PASSED",
+      "indexSizeMB": 1180.03,
+      "server": "zavafinsql.database.windows.net",
+      "indexSizeGB": 1.152,
+      "database": "zavafinvector2",
+      "label": "NEW (quantization)",
+      "edition": "SQL Azure (v12.0.2000.8)"
+    }
+  ],
+  "speedup": 1.57,
+  "benchmark": "Vector Index Build (DiskANN)",
+  "vectorDim": 3072,
+  "maxDop": 16,
+  "timestamp": "2026-03-03T08:38:46",
+  "vectorType": "float16",
+  "rowCount": 1000000,
+  "notes": "Fair comparison: both at MAXDOP 16. OLD = localhost SQL Server 2025 Developer, NEW = Azure SQL Hyperscale 16 vCore with quantization improvement."
+}

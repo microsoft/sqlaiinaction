@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZavaHealth ClinIQ - Patient Care Dashboard</title>
+    <link rel="stylesheet" href="tablet-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="tablet-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-left">
+                <div class="logo">
+                    <span>Zava</span>
+                </div>
+            </div>
+            <div class="header-center">
+                <h1>Patient Care Dashboard</h1>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <i class="fas fa-user-md"></i>
+                    <span>Dr. Wendie Malick</span>
+                </div>
+                <div class="time" id="current-time"></div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left Panel - Patient Information -->
+            <div class="left-panel">
+                <div class="patient-card">
+                    <div class="patient-header">
+                        <div class="patient-avatar">
+                            <i class="fas fa-user"></i>
+                        </div>
+                        <div class="patient-basic-info">
+                            <h2>Art Vandelay</h2>
+                            <p class="patient-id">Patient ID: PT-000182</p>
+                            <div class="patient-demographics">
+                                <span class="demo-item"><i class="fas fa-birthday-cake"></i> 61 years old</span>
+                                <span class="demo-item"><i class="fas fa-ruler-vertical"></i> 6'0"</span>
+                                <span class="demo-item"><i class="fas fa-weight"></i> 215 lbs</span>
+                            </div>
+                        </div>
+                        <div class="patient-status">
+                            <span class="status-badge critical">Critical</span>
+                        </div>
+                    </div>
+
+                    <!-- Current Vitals -->
+                    <div class="vitals-section">
+                        <h3><i class="fas fa-heartbeat"></i> Current Vitals</h3>
+                        <div class="vitals-grid">
+                            <div class="vital-item critical">
+                                <div class="vital-label">Blood Pressure</div>
+                                <div class="vital-value">186/112 <span class="unit">mmHg</span></div>
+                                <div class="vital-status">CRITICAL</div>
+                            </div>
+                            <div class="vital-item elevated">
+                                <div class="vital-label">Heart Rate</div>
+                                <div class="vital-value">102 <span class="unit">bpm</span></div>
+                                <div class="vital-status">ELEVATED</div>
+                            </div>
+                            <div class="vital-item normal">
+                                <div class="vital-label">Respiratory Rate</div>
+                                <div class="vital-value">20 <span class="unit">/min</span></div>
+                                <div class="vital-status">NORMAL</div>
+                            </div>
+                            <div class="vital-item low">
+                                <div class="vital-label">SpO2</div>
+                                <div class="vital-value">95% <span class="unit">RA</span></div>
+                                <div class="vital-status">LOW</div>
+                            </div>
+                            <div class="vital-item elevated">
+                                <div class="vital-label">Temperature</div>
+                                <div class="vital-value">37.0 <span class="unit">°C</span></div>
+                                <div class="vital-status">ELEVATED</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Medical History -->
+                    <div class="medical-history">
+                        <h3><i class="fas fa-file-medical"></i> Medical History</h3>
+                        
+                        <div class="history-section">
+                            <h4>Allergies</h4>
+                            <div class="allergy-item">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <span>Penicillin</span>
+                                <span class="severity">Severe</span>
+                            </div>
+                        </div>
+
+                        <div class="history-section">
+                            <h4>Comorbidities</h4>
+                            <div class="condition-list">
+                                <div class="condition-item">
+                                    <i class="fas fa-heart"></i>
+                                    <span>Hypertension</span>
+                                    <span class="status active">Active</span>
+                                </div>
+                                <div class="condition-item">
+                                    <i class="fas fa-brain"></i>
+                                    <span>Migraine with aura</span>
+                                    <span class="status active">Active</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="history-section">
+                            <h4>Current Medications</h4>
+                            <div class="medication-item">
+                                <div class="med-name">HCTZ</div>
+                                <div class="med-dose">12.5 mg daily</div>
+                                <div class="med-indication">Hypertension</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel - AI Care Plan Generator -->
+            <div class="right-panel">
+                <!-- AI Prompt Section -->
+                <div class="ai-prompt-section">
+                    <h3><i class="fas fa-robot"></i> AI Care Plan Generator</h3>
+                    <div class="prompt-container">
+                        <label for="symptom-input">Enter patient symptoms or concerns:</label>
+                        <div class="input-group">
+                            <textarea id="symptom-input" placeholder="Describe symptoms, observations, or care needs..." rows="3"></textarea>
+                            <button class="generate-btn" id="generate-btn">
+                                <i class="fas fa-magic"></i>
+                                Generate Care Plan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Care Plan Results -->
+                <div class="care-plan-section" id="care-plan-section" style="display: none;">
+                    <div class="plan-header">
+                        <h3><i class="fas fa-clipboard-list"></i> Generated Care Plan</h3>
+                        <div class="plan-timestamp" id="plan-timestamp"></div>
+                    </div>
+                    
+                    <div class="care-plan-content" id="care-plan-content">
+                        <!-- Care plan will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Loading Animation -->
+                <div class="loading-container" id="loading-container" style="display: none;">
+                    <div class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </div>
+                    <div class="loading-text">Analyzing patient data and generating care plan...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Medical Disclaimer -->
+    <div class="medical-disclaimer">
+        <i class="fas fa-info-circle"></i>
+        <span><strong>DISCLAIMER:</strong> This is a demonstration interface. All patient information is fictional. This software does not provide medical advice and is not intended for clinical use. Always consult qualified healthcare professionals for medical decisions.</span>
+    </div>
+
+    <script src="tablet-app.js"></script>
+</body>
+</html>

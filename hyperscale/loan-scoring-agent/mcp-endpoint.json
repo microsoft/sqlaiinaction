@@ -1,0 +1,6 @@
+{
+  "appName": "zavafin-loan-mcp",
+  "healthUrl": "https://zavafin-loan-mcp.whitewave-06680553.eastus2.azurecontainerapps.io/health",
+  "fqdn": "zavafin-loan-mcp.whitewave-06680553.eastus2.azurecontainerapps.io",
+  "mcpUrl": "https://zavafin-loan-mcp.whitewave-06680553.eastus2.azurecontainerapps.io/mcp"
+}
