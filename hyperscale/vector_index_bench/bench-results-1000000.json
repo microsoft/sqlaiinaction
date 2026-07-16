@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "buildTimeSec": 1081.83,
+      "buildTimeMin": 18.0,
+      "status": "PASSED",
+      "indexSizeMB": 280.26,
+      "server": "zavafinvector1server.database.windows.net",
+      "indexSizeGB": 0.27,
+      "database": "zavafinvector1",
+      "label": "OLD (before)"
+    },
+    {
+      "buildTimeSec": 828.82,
+      "buildTimeMin": 13.8,
+      "status": "PASSED",
+      "indexSizeMB": 1180.03,
+      "server": "zavafinsql.database.windows.net",
+      "indexSizeGB": 1.15,
+      "database": "zavafinvector2",
+      "label": "NEW (quantization)"
+    }
+  ],
+  "speedup": 1.3,
+  "benchmark": "Vector Index Build (DiskANN)",
+  "vectorDim": 3072,
+  "maxDop": 32,
+  "timestamp": "2026-03-01T09:21:53",
+  "vectorType": "float16",
+  "rowCount": 1000000
+}

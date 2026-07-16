@@ -1,0 +1,35 @@
+# ============================================================================
+# ZavaClinIQ – Caddy HTTPS reverse proxy for Foundry Local (Windows)
+#
+# SQL Server 2025 requires HTTPS with a trusted certificate for both
+# AI_GENERATE_EMBEDDINGS (EXTERNAL MODEL) and sp_invoke_external_rest_endpoint.
+# Foundry Local serves plain HTTP, so Caddy terminates TLS in front of it.
+#
+# Foundry Local 0.10.x runs ONE daemon that serves every loaded model on a
+# single port (pinned to 5273 by build\Setup-FoundryLocal.ps1). Both sites
+# below therefore proxy to the same upstream.
+#
+#   https://localhost:8444  ->  http://127.0.0.1:5273   (embeddings)
+#   https://localhost:8445  ->  http://127.0.0.1:5273   (chat)
+#
+# Run:   caddy run --config build\Caddyfile
+# Trust: import %APPDATA%\Caddy\pki\authorities\local\root.crt into the
+#        Local Computer "Trusted Root Certification Authorities" store, then
+#        restart the SQL Server service. (See ../readme.md.)
+# ============================================================================
+{
+    admin off
+    auto_https disable_redirects
+}
+
+# Embeddings — SQL EXTERNAL MODEL FoundryLocalEmbeddingModel
+localhost:8444, 127.0.0.1:8444 {
+    tls internal
+    reverse_proxy 127.0.0.1:5273
+}
+
+# Chat — sp_invoke_external_rest_endpoint (care plan proc)
+localhost:8445, 127.0.0.1:8445 {
+    tls internal
+    reverse_proxy 127.0.0.1:5273
+}

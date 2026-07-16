@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json",
+  "contentVersion": "1.0.0.0",
+  "_comment": "Values are intentionally empty. Prep-Cloud.ps1 supplies them at deploy time from env vars SQLAI_SQL_AAD_ADMIN_OBJECT_ID, SQLAI_SQL_AAD_ADMIN_LOGIN, SQLAI_PUBLISHER_EMAIL. Do NOT commit real values here.",
+  "parameters": {
+    "sqlAadAdminObjectId": { "value": "" },
+    "sqlAadAdminLogin":    { "value": "" },
+    "publisherEmail":      { "value": "" }
+  }
+}
