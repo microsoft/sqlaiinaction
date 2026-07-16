@@ -5,5 +5,5 @@ CREATE TABLE clinical.EncounterVectors
 (
     EncounterID        INT          NOT NULL PRIMARY KEY,
     PatientID          INT          NOT NULL,
-    NarrativeEmbedding VECTOR(1024) NOT NULL   -- 1024 for mxbai-embed-large
+    NarrativeEmbedding VECTOR(1024) NOT NULL   -- 1024 for nvidia/nv-embedqa-e5-v5-query
 );
