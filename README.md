@@ -23,6 +23,7 @@ sqlaiinaction/
 │   ├── schema/             #   ZavaLendingDB schema + loan narratives (build the DB first)
 │   ├── scripts/            #   demo scripts 01–10 (FTS→vector, DiskANN, named-replica search, AI scoring)
 │   └── loan-scoring-agent/ #   DAB + MCP + Foundry agent that scores loans over the same DB
+├── tools/                  # Shared utilities / tooling for the demos (placeholder — WIP)
 ├── .github/                # Custom Copilot agent + skill the azuresqlcontainer demo discovers
 │   ├── agents/             #   live-site-sql.agent.md
 │   └── skills/             #   live-site-sql/SKILL.md
@@ -111,6 +112,12 @@ scripts in [hyperscale/scripts/](hyperscale/scripts/) (or `scripts/run-demo3.ps1
 [hyperscale/README.md](hyperscale/README.md) for the full flow. **Prerequisite:** an Azure SQL
 Hyperscale database with an Analytics named replica (the demo assumes that infrastructure
 already exists).
+
+### `tools` — shared utilities (placeholder)
+
+Reserved for cross-demo tooling and helper utilities. **Empty / work-in-progress** —
+content will land here as the keynote build-out progresses. See
+[tools/README.md](tools/README.md).
 
 
 ## Common concepts

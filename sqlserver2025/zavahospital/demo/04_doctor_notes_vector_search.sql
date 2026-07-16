@@ -13,8 +13,6 @@
 
    ** FOR DEMONSTRATION – do not execute (already deployed) **
    ======================================================================= */
-USE zavahospital;
-GO
 
 -- -----------------------------------------------------------------------
 -- 1. Embedding table — one vector per doctor note

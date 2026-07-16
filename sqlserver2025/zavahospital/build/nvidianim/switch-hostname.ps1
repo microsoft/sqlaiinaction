@@ -1,7 +1,13 @@
 # switch-hostname.ps1
-# Switches all NIM AKS scripts/config from the current hostname to a new one.
-# Regenerates TLS cert, updates k8s secrets/ingress, hosts file, SQL Server cert/credential,
-# and all script files.
+# Re-hosts the NIM AKS infrastructure + helper scripts from one hostname to another.
+# Regenerates the TLS cert, updates k8s secrets/ingress, the Windows hosts file,
+# the Windows Trusted Root store, and the NIM helper scripts (deploy-nim.ps1, README.md).
+#
+# Does NOT run any SQL and does NOT modify build/sql/*. The build scripts own the
+# endpoint URL (build/sql/05_ai_model.sql, 10_clinical_recommendation.sql).
+# nim-aks.local is a fixed local alias — only the ingress IP changes per deploy
+# (handled by the hosts-file mapping), so this script is normally a one-time
+# migration off the original Azure FQDN.
 #
 # Usage: .\switch-hostname.ps1 -NewHostname nim-aks.local
 #        .\switch-hostname.ps1 -NewHostname nim-aks.local -IngressIP <aks-ingress-ip>
@@ -13,17 +19,12 @@ param(
 
     [string]$OldHostname = 'aks-nvidianim.westus2.cloudapp.azure.com',
 
-    [string]$PfxPassword = 'NimCert123!',
-
-    [string]$Database = 'FoundryLocalTest',
-
-    [string]$MasterKeyPassword = 'N1mAks2025!SecureP@ss#99'
+    [string]$PfxPassword = 'NimCert123!'
 )
 
 $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $k8sDir = Join-Path $scriptDir 'k8s'
-$sqlDir = Join-Path $scriptDir 'sql'
 
 # Ensure kubectl is on PATH
 $env:PATH += ";$HOME\.azure-kubectl;$HOME\.azure-kubelogin"
@@ -45,7 +46,7 @@ Write-Host ""
 # ============================================================
 # 1. Generate new TLS certificate
 # ============================================================
-Write-Host "[1/8] Generating TLS certificate for $NewHostname ..." -ForegroundColor Yellow
+Write-Host "[1/6] Generating TLS certificate for $NewHostname ..." -ForegroundColor Yellow
 
 # Find openssl (Git ships one)
 $openssl = Get-Command openssl -ErrorAction SilentlyContinue
@@ -87,10 +88,15 @@ $cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate
 $thumbprint = $cert.Thumbprint
 Write-Host "  Certificate generated: CN=$NewHostname, Thumbprint=$thumbprint" -ForegroundColor Green
 
+# DER copy (tls.cer) for manual Trusted Root import via certlm.msc if ever needed
+$tlsCer = Join-Path $k8sDir 'tls.cer'
+& $openssl x509 -in $tlsCrt -outform DER -out $tlsCer
+if ($LASTEXITCODE -ne 0) { Write-Warning "DER (tls.cer) conversion failed" }
+
 # ============================================================
 # 2. Update k8s TLS secrets
 # ============================================================
-Write-Host "[2/8] Updating k8s TLS secrets ..." -ForegroundColor Yellow
+Write-Host "[2/6] Updating k8s TLS secrets ..." -ForegroundColor Yellow
 
 kubectl create secret tls nim-tls `
     --cert=$tlsCrt --key=$tlsKey `
@@ -106,7 +112,7 @@ Write-Host "  TLS secrets updated in default + app-routing-system" -ForegroundCo
 # ============================================================
 # 3. Update ingress.yaml and apply
 # ============================================================
-Write-Host "[3/8] Updating ingress for $NewHostname ..." -ForegroundColor Yellow
+Write-Host "[3/6] Updating ingress for $NewHostname ..." -ForegroundColor Yellow
 
 $ingressFile = Join-Path $k8sDir 'ingress.yaml'
 $ingressContent = Get-Content $ingressFile -Raw
@@ -119,7 +125,7 @@ Write-Host "  Ingress applied with host=$NewHostname" -ForegroundColor Green
 # ============================================================
 # 4. Add hosts file entry
 # ============================================================
-Write-Host "[4/8] Updating hosts file ..." -ForegroundColor Yellow
+Write-Host "[4/6] Updating hosts file ..." -ForegroundColor Yellow
 
 $entry = "$IngressIP  $NewHostname"
 
@@ -135,93 +141,19 @@ Write-Host "  Added: $entry" -ForegroundColor Green
 # ============================================================
 # 5. Import cert to Windows Trusted Root
 # ============================================================
-Write-Host "[5/8] Importing certificate to Windows Trusted Root ..." -ForegroundColor Yellow
+Write-Host "[5/6] Importing certificate to Windows Trusted Root ..." -ForegroundColor Yellow
 
 # Trusted Root store requires admin — use elevated PowerShell
 Start-Process powershell -Verb RunAs -ArgumentList "-Command", "Import-Certificate -FilePath '$tlsCrt' -CertStoreLocation 'Cert:\LocalMachine\Root'" -Wait
 Write-Host "  Certificate added to Trusted Root" -ForegroundColor Green
 
 # ============================================================
-# 6. Update SQL Server cert + credential
+# 6. Update NIM helper + doc scripts to the new hostname
 # ============================================================
-Write-Host "[6/8] Updating SQL Server certificate and credential ..." -ForegroundColor Yellow
-
-# Convert PEM to DER for SQL Server (it can't import PEM .crt directly)
-$tlsCer = Join-Path $k8sDir 'tls.cer'
-& $openssl x509 -in $tlsCrt -outform DER -out $tlsCer
-if ($LASTEXITCODE -ne 0) { Write-Warning "DER conversion failed"; return }
-
-$sqlSetup = @"
-USE $Database;
-GO
-
--- 1. Drop external model first (it references the credential)
-IF EXISTS (SELECT * FROM sys.external_models WHERE name = 'NIMEmbeddingModel')
-    DROP EXTERNAL MODEL NIMEmbeddingModel;
-GO
-
--- 2. Drop old credentials
-IF EXISTS (SELECT * FROM sys.database_scoped_credentials WHERE name = 'https://$OldHostname')
-    DROP DATABASE SCOPED CREDENTIAL [https://$OldHostname];
-GO
-
-IF EXISTS (SELECT * FROM sys.database_scoped_credentials WHERE name = 'https://$NewHostname')
-    DROP DATABASE SCOPED CREDENTIAL [https://$NewHostname];
-GO
-
--- 3. Drop old cert
-IF EXISTS (SELECT * FROM sys.certificates WHERE name = 'nimcert')
-    DROP CERTIFICATE nimcert;
-GO
-
--- 4. Create cert from DER file
-CREATE CERTIFICATE nimcert
-    FROM FILE = '$tlsCer';
-GO
-
--- 5. Recreate external model with new hostname (no credential needed — NGINX handles Content-Type)
-CREATE EXTERNAL MODEL NIMEmbeddingModel
-WITH (
-    LOCATION = 'https://$NewHostname/v1/embeddings',
-    API_FORMAT = 'OpenAI',
-    MODEL_TYPE = EMBEDDINGS,
-    MODEL = 'nvidia/nv-embedqa-e5-v5-query'
-);
-GO
-
--- 6. Verify
-SELECT name, thumbprint FROM sys.certificates WHERE name = 'nimcert';
-SELECT name, model, location FROM sys.external_models WHERE name = 'NIMEmbeddingModel';
-GO
-"@
-
-$sqlTempFile = Join-Path $env:TEMP "nim-switch-cred.sql"
-Set-Content $sqlTempFile -Value $sqlSetup
-
-# sqlsim is an external tool — resolve it from PATH
-$sqlsim = (Get-Command sqlsim.exe -ErrorAction SilentlyContinue).Source
-if ($sqlsim -and (Test-Path $sqlsim)) {
-    & $sqlsim -S localhost -d $Database -E -i $sqlTempFile
-    if ($LASTEXITCODE -ne 0) { Write-Warning "SQL credential update had errors — check output above" }
-    else { Write-Host "  SQL cert + credential updated" -ForegroundColor Green }
-} else {
-    Write-Warning "sqlsim not found at $sqlsim — run the SQL manually:`n$sqlSetup"
-}
-
-Remove-Item $sqlTempFile -ErrorAction SilentlyContinue
-
-# ============================================================
-# 7. Update SQL script files
-# ============================================================
-Write-Host "[7/8] Updating SQL and PowerShell scripts ..." -ForegroundColor Yellow
+Write-Host "[6/6] Updating NIM helper scripts ..." -ForegroundColor Yellow
 
 $filesToUpdate = @(
-    (Join-Path $sqlDir '01_create_external_model.sql'),
-    (Join-Path $sqlDir '02_test_embedding.sql'),
-    (Join-Path $sqlDir '04_test_chat_completion.sql'),
     (Join-Path $scriptDir 'deploy-nim.ps1'),
-    (Join-Path $scriptDir 'test-embedding.ps1'),
-    (Join-Path $scriptDir 'test-chat.ps1'),
     (Join-Path $scriptDir 'README.md')
 )
 
@@ -237,32 +169,6 @@ foreach ($f in $filesToUpdate) {
 }
 
 # ============================================================
-# 8. Update PowerShell test scripts to use HTTPS + hostname
-# ============================================================
-Write-Host "[8/8] Updating test scripts for HTTPS ..." -ForegroundColor Yellow
-
-# test-embedding.ps1 — switch from http://$IngressIP to https://$NewHostname
-$testEmbed = Join-Path $scriptDir 'test-embedding.ps1'
-if (Test-Path $testEmbed) {
-    $content = Get-Content $testEmbed -Raw
-    # Replace the URL pattern to use hostname with HTTPS and -SkipCertificateCheck
-    $content = $content -replace 'http://\$IngressIP', "https://$NewHostname"
-    $content = $content -replace 'http://\$\{IngressIP\}', "https://$NewHostname"
-    Set-Content $testEmbed -Value $content -NoNewline
-    Write-Host "  test-embedding.ps1 updated to HTTPS" -ForegroundColor DarkGray
-}
-
-# test-chat.ps1 — same
-$testChat = Join-Path $scriptDir 'test-chat.ps1'
-if (Test-Path $testChat) {
-    $content = Get-Content $testChat -Raw
-    $content = $content -replace 'http://\$IngressIP', "https://$NewHostname"
-    $content = $content -replace 'http://\$\{IngressIP\}', "https://$NewHostname"
-    Set-Content $testChat -Value $content -NoNewline
-    Write-Host "  test-chat.ps1 updated to HTTPS" -ForegroundColor DarkGray
-}
-
-# ============================================================
 # Done
 # ============================================================
 Write-Host ""
@@ -272,5 +178,5 @@ Write-Host "New: $NewHostname -> $IngressIP"
 Write-Host "Cert thumbprint: $thumbprint"
 Write-Host ""
 Write-Host "Test with:" -ForegroundColor Cyan
-Write-Host "  sqlsim -S localhost -d $Database -E -i $sqlDir\02_test_embedding.sql"
-Write-Host "  sqlsim -S localhost -d $Database -E -i $sqlDir\04_test_chat_completion.sql"
+Write-Host "  .\test-embedding.ps1"
+Write-Host "  .\test-chat.ps1"

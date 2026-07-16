@@ -4,7 +4,7 @@
 
    Creates a DiskANN cosine vector index on DoctorNotesEmbeddings
    so that VECTOR_SEARCH can be used in usp_search_doctor_notes.
-   Must run AFTER 14_embeddingtable.sql and BEFORE 16_search_doctor_notes.sql.
+   Must run AFTER 11_embeddingtable.sql and BEFORE 13_search_doctor_notes.sql.
    ======================================================================= */
 CREATE VECTOR INDEX doctornotes_vector_index
 ON clinical.DoctorNotesEmbeddings (Embedding)
