@@ -165,21 +165,55 @@ The RAG agent generates a structured JSON care plan with:
 
 ### Tablet UI (visual demo)
 
+Presentation assets live in [resources/](resources/):
+
 | File | Purpose |
 |------|---------|
-| `tablet-demo.html` | Static HTML page — tablet interface with patient vitals and AI care plan |
-| `tablet-app.js` | Auto-types symptom prompt, simulates AI processing, renders hardcoded care plan |
-| `tablet-styles.css` | Professional healthcare UI styling |
+| `resources/tablet-demo.html` | Static HTML page — tablet interface with patient vitals and AI care plan |
+| `resources/tablet-app.js` | Auto-types symptom prompt, simulates AI processing, renders hardcoded care plan |
+| `resources/tablet-styles.css` | Professional healthcare UI styling |
+| `resources/architecture-slide.html` | Single-edge-device architecture diagram (1280×720, 16:9) |
+| `resources/architecture-slide.png` | Rendered slide (2560×1440) for full-screen PowerPoint |
 
 > **Note:** The tablet UI uses hardcoded data for visual demo purposes. The SQL scripts (`build/10_care_plan_prompt.sql`) run the real end-to-end RAG flow against Foundry Local.
+
+## Demo Walkthrough (on-stage)
+
+The consolidated, teaching-order version of the demo lives in [demo/](demo/) —
+fewer files, narrated headers. Scripts marked **do not execute** recreate objects
+the `build/` scripts already deployed; run only the two marked **EXECUTE LIVE**.
+
+| Order | Asset | Run? | Beat |
+|-------|-------|------|------|
+| 1 | `resources/architecture-slide.png` (or `.html` full-screen) | show | Frame the story: SQL Server 2025 + Foundry Local on one edge device, no cloud, no network |
+| 2 | `demo/01_clinical_evidence_building_blocks.sql` | walk through | The four building blocks — `CREATE EXTERNAL MODEL`, `VECTOR(1024)`, `AI_GENERATE_EMBEDDINGS`, `CREATE VECTOR INDEX` |
+| 3 | `demo/02_security_and_prereqs.sql` | walk through | Four trust layers — server switch, HTTPS/TLS via Caddy, trusted cert, least-privilege |
+| 4 | `demo/03_vector_search_proc.sql` | walk through | How `VECTOR_SEARCH()` is wrapped in a proc for plain-English questions |
+| 5 | `demo/04_call_vector_search.sql` | **EXECUTE LIVE** | Ask the knowledge base a clinical question → ranked evidence chunks (~400ms) |
+| 6 | `demo/05_ai_agent_care_plan_proc.sql` | walk through | The RAG agent proc — variant auto-detect, prompt assembly, chat call, JSON parse, ledger |
+| 7 | `demo/06_call_ai_agent_care_plan.sql` | **EXECUTE LIVE** | Full pipeline for Art Vandelay (hypertensive emergency) → structured care plan + ledger (~60-85s) |
+| 8 | `demo/ssms_copilot_prompt.md` | optional | SSMS Copilot prompt to explain/drive the flow in-editor |
+| 9 | `resources/tablet-demo.html` | optional | Visual closer — clinician tablet view of vitals + AI care plan |
+
+> **All procedures are created by `build/`, not by `demo/`.** `demo/03` and `demo/05` are
+> read-only *teaching copies* of the procs `build/07` and `build/09` already deployed
+> (`content.SearchChunksByPrompt_Vector` and `care.usp_ai_agent_care_plan`). They use
+> `CREATE OR ALTER` with the **same object names**, so running them wouldn't create
+> duplicates — it would **overwrite** the deployed procs with the reformatted/condensed
+> demo variants. Only `demo/04` and `demo/06` (the two **EXECUTE LIVE** call scripts)
+> are meant to run; `demo/01` and `demo/02` are narration-only.
+
+> **Run the live scripts automatically:** `demo\Run-LiveDemo.ps1` executes just `demo/04`
+> and `demo/06` in order (skips the narration/teaching copies), printing per-script timing.
+> Add `-Pause` to wait for Enter before each script for on-stage pacing.
+
+> Regenerate the slide PNG with the [html-slide-to-png](../../.github/skills/html-slide-to-png/SKILL.md) skill
+> (Edge classic headless at `--window-size=1280,720 --force-device-scale-factor=2`).
 
 ## Utility Files
 
 | File | Purpose |
 |------|---------|
-| `prompt.sql` | Example symptom queries for testing vector search |
-| `prompt_table.sql` | Test table with a VECTOR(1024) column |
-| `backup_care_plan_schema.sql` | Older OLTP care plan schema (reference only) |
 | `build/11_patient_care_plan_archive.sql` | Bulk-insert archive rows for storage/perf demos |
 
 ## Troubleshooting

@@ -88,6 +88,29 @@ sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\08_example_vector_search.
 sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\10_care_plan_prompt.sql"               # full RAG pipeline (~60-85s)
 ```
 
+## Demo Walkthrough (on-stage)
+Consolidated teaching-order scripts live in `sqlserver2025/zavacliniq/demo/`; presentation
+assets in `sqlserver2025/zavacliniq/resources/`. Only two demo scripts are executed live;
+the rest are **do not execute** (they recreate already-deployed objects).
+1. `resources/architecture-slide.png` (or `.html` full-screen) — frame: SQL 2025 + Foundry Local, one edge device, no cloud
+2. `demo/01_clinical_evidence_building_blocks.sql` — building blocks (EXTERNAL MODEL, VECTOR(1024), AI_GENERATE_EMBEDDINGS, VECTOR INDEX) — walk through
+3. `demo/02_security_and_prereqs.sql` — four trust layers (sp_configure, HTTPS/TLS, cert, least-priv) — walk through
+4. `demo/03_vector_search_proc.sql` — vector search proc — walk through
+5. `demo/04_call_vector_search.sql` — **EXECUTE LIVE** — clinical question → ranked evidence (~400ms)
+6. `demo/05_ai_agent_care_plan_proc.sql` — RAG agent proc — walk through
+7. `demo/06_call_ai_agent_care_plan.sql` — **EXECUTE LIVE** — Art Vandelay (hypertensive emergency) → care plan + ledger (~60-85s)
+8. `demo/ssms_copilot_prompt.md` (optional) · `resources/tablet-demo.html` (optional visual closer)
+
+**All procs are created by `build/`, not `demo/`.** `demo/03` and `demo/05` are read-only teaching copies of
+`build/07` (`content.SearchChunksByPrompt_Vector`) and `build/09` (`care.usp_ai_agent_care_plan`) — same object
+names via `CREATE OR ALTER`, so running them would **overwrite** the deployed procs with reformatted/condensed
+variants, not create duplicates. Only `demo/04` and `demo/06` execute; `demo/01`/`02` are narration-only.
+
+**Auto-run the live scripts:** `demo/Run-LiveDemo.ps1` runs only `demo/04` + `demo/06` in order (skips the
+narration/teaching copies), with per-script timing; `-Pause` waits for Enter before each for stage pacing.
+
+Regenerate `architecture-slide.png` with the **html-slide-to-png** skill (Edge classic headless, `--window-size=1280,720 --force-device-scale-factor=2`).
+
 ## Seed Data
 - 15 clinical documents, 38 text chunks (SOPs, symptom playbooks, escalation policies, allergy cross-reference)
 - 25 clinic locations, 5 patients with vitals and care plans (added by `12_add_clinics.sql`)
