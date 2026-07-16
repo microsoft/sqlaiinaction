@@ -12,9 +12,6 @@
    Run against:  zavacliniq
 ============================================================================ */
 
-USE zavacliniq;
-GO
-
 IF EXISTS (SELECT 1 FROM sys.external_models WHERE name = N'FoundryLocalEmbeddingModel')
     DROP EXTERNAL MODEL FoundryLocalEmbeddingModel;
 GO

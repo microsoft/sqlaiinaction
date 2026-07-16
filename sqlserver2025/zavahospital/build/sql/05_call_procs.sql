@@ -1,5 +1,3 @@
-USE [zavahospital];
-GO
 EXEC clinical.usp_GetCurrentPatientVitals @PatientID = 123;
 GO
 EXEC clinical.usp_GetPatientSymptoms @PatientID = 123;

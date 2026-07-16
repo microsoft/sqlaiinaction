@@ -62,7 +62,7 @@ data stays inside the network.
 
 See [sqlserver2025/zavahospital/readme.md](sqlserver2025/zavahospital/readme.md) for the
 full architecture, the NIM-on-AKS deployment, and setup scripts. The
-[sqlserver2025/zavahospital/nvidianim/](sqlserver2025/zavahospital/nvidianim/) folder must be
+[sqlserver2025/zavahospital/build/nvidianim/](sqlserver2025/zavahospital/build/nvidianim/) folder must be
 stood up **before** any SQL is run.
 
 ### `azuresqlcontainer` — Azure SQL: From Database to Live Site, with AI Agents in the Loop
@@ -152,7 +152,7 @@ and on your `PATH` (or otherwise available) before running:
 | **`sqlsim.exe`** | `sqlserver2025` + `hyperscale` demos | Batch runner for the `.sql` scripts. Resolve it from `PATH` (`Get-Command sqlsim.exe`) or set `$env:SQLSIM_PATH`. The `azuresqlcontainer` demo bundles its own copy under `local/utilities/`. |
 | **Foundry Local** | `zavacliniq` | Windows model host serving `qwen3-embedding-0.6b` and `phi-4`. See the [Foundry Local docs](https://learn.microsoft.com/azure/ai-foundry/foundry-local/). |
 | **Caddy** + helper scripts | `zavacliniq` | HTTPS reverse proxy in front of Foundry Local (ports 8444/8445), plus `import_caddy_cert.ps1`, `start_caddy.ps1`, and `bootstrap_foundrylocal.py`. This proxy/cert setup lives outside this repo. |
-| **Azure CLI + kubectl** | `zavahospital` | Provision AKS and deploy NIM. Deployment scripts are in [sqlserver2025/zavahospital/nvidianim/](sqlserver2025/zavahospital/nvidianim/). |
+| **Azure CLI + kubectl** | `zavahospital` | Provision AKS and deploy NIM. Deployment scripts are in [sqlserver2025/zavahospital/build/nvidianim/](sqlserver2025/zavahospital/build/nvidianim/). |
 | **NGC API key** | `zavahospital` | Required to pull NVIDIA NIM container images. |
 | **Docker Desktop + .NET 10 SDK + PowerShell 7** | `azuresqlcontainer` | Runs the SQL container, the .NET Aspire AppHost, and the build scripts. Cold build ~12–15 min. |
 | **VS Code + GitHub Copilot** | `azuresqlcontainer` | Discovers the custom agent/skill in `.github/` and the `zavalivesite-sql` MCP server in `.vscode/mcp.json`. |

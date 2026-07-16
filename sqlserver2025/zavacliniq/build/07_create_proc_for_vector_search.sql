@@ -1,6 +1,3 @@
-USE [zavacliniq];
-GO
-
 CREATE OR ALTER PROCEDURE content.SearchChunksByPrompt_Vector
     @Prompt              NVARCHAR(MAX),
     @TopK                INT            = 3,

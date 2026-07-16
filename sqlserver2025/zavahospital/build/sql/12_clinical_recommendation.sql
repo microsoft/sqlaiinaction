@@ -11,8 +11,6 @@
    Endpoint: https://nim-aks.local/v1/chat/completions
    Model:    meta/llama-3.2-3b-instruct
    ======================================================================= */
-USE zavahospital;
-GO
 
 CREATE OR ALTER PROCEDURE clinical.usp_clinical_recommendation
 (

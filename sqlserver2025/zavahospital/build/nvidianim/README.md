@@ -34,7 +34,7 @@ The hostname `nim-aks.local` resolves via Windows hosts file to the AKS ingress 
 ### 1. Create AKS Cluster + GPU Nodes
 
 ```powershell
-cd nvidianim
+cd build\nvidianim
 .\create-aks-cluster.ps1
 ```
 
@@ -87,10 +87,9 @@ Run SQL scripts in order against your SQL Server 2025 instance. Scripts are pre-
 ## File Layout
 
 ```
-nvidianim/
+build/nvidianim/
 ├── README.md                  # This file
 ├── backlog.md                 # Progress checklist
-├── SKILL.md                   # Copilot skill discovery
 ├── create-aks-cluster.ps1     # Step 1: AKS + GPU nodes
 ├── deploy-nim.ps1             # Step 2: NIM containers + ingress
 ├── switch-hostname.ps1        # Step 4: TLS cert + hostname + SQL objects

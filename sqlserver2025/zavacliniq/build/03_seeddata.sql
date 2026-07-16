@@ -8,9 +8,6 @@
    - Medication allergy cross-reference
 ============================================================================ */
 
-USE [zavacliniq];
-GO
-
 SET NOCOUNT ON;
 
 /* 1) Core documents */

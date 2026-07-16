@@ -5,8 +5,6 @@
    Searches DoctorNotesEmbeddings for notes similar to a natural language
    prompt using cosine distance via NIM embeddings.
    ======================================================================= */
-USE zavahospital;
-GO
 
 CREATE OR ALTER PROCEDURE clinical.usp_search_doctor_notes
 (

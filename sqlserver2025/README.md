@@ -37,9 +37,9 @@ Each demo is independent — pick one and follow its own `readme.md`.
 
 1. Stand up **Foundry Local** + Caddy and import the root CA (see prerequisites).
 2. Run the numbered setup scripts in [zavacliniq/build/](zavacliniq/build/)
-   (`00_prereqs.sql` → `12_add_clinics.sql`).
-3. Demo with `build/08_example_vector_search.sql` (retrieval) and
-   `build/10_care_plan_prompt.sql` (end-to-end RAG), the consolidated on-stage set in
+   (`00_prereqs.sql` → `09_add_clinics.sql`).
+3. Demo with `demo/04_call_vector_search.sql` (retrieval) and
+   `demo/06_call_ai_agent_care_plan.sql` (end-to-end RAG), the consolidated on-stage set in
    [zavacliniq/demo/](zavacliniq/demo/), or the tablet UI (`tablet-demo.html`).
 
 → [zavacliniq/readme.md](zavacliniq/readme.md) · execution order in the [zavacliniq skill](../.github/skills/zavacliniq/SKILL.md)
@@ -51,7 +51,7 @@ Each demo is independent — pick one and follow its own `readme.md`.
 3. Present from the clean walkthrough scripts in [zavahospital/demo/](zavahospital/demo/),
    or stand up the Digital Chart / Clinical Search UIs.
 
-→ [zavahospital/readme.md](zavahospital/readme.md) · [zavahospital/nvidianim/](zavahospital/nvidianim/) (deploy this first)
+→ [zavahospital/readme.md](zavahospital/readme.md) · execution order in the [zavahospital skill](../.github/skills/zavahospital/SKILL.md) · [zavahospital/build/nvidianim/](zavahospital/build/nvidianim/) (deploy this first)
 
 ## Common prerequisites (both demos)
 
