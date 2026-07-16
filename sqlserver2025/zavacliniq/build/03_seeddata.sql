@@ -1,11 +1,13 @@
 /* ============================================================================
-   Zava Healthcare (Edge) — SEED DATA (No IF NOT EXISTS)
+   ZavaClinIQ – Step 3: Seed Data (clinical evidence corpus — feeds embeddings)
    - Core clinic documents & chunks
    - Symptom/vital playbooks & chunks
    - Head & Neck pain playbook & chunks
    - Hypertensive emergency protocol
    - Migraine management guideline
    - Medication allergy cross-reference
+
+   Run against:  zavacliniq
 ============================================================================ */
 
 SET NOCOUNT ON;

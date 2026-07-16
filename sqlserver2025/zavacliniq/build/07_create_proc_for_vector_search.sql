@@ -1,3 +1,12 @@
+/* ============================================================================
+   ZavaClinIQ – Step 7: Vector Search Procedure
+
+   Create content.SearchChunksByPrompt_Vector — embeds the prompt, runs an ANN
+   search over content.ChunkEmbedding, and post-filters (3x over-fetch to
+   compensate for JOIN/WHERE applied after retrieval).
+
+   Run against:  zavacliniq
+============================================================================ */
 CREATE OR ALTER PROCEDURE content.SearchChunksByPrompt_Vector
     @Prompt              NVARCHAR(MAX),
     @TopK                INT            = 3,

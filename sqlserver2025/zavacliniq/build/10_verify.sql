@@ -1,5 +1,5 @@
 /* ============================================================================
-   ZavaClinIQ — BUILD VERIFICATION (10_verify.sql)
+   ZavaClinIQ – Step 10: Build Verification (10_verify.sql)
 
    Read-only post-deploy gate, run as the final deploy step against zavacliniq.
    Asserts every object and seed set the earlier scripts should have produced.

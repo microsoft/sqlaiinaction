@@ -19,6 +19,10 @@
     Foundry Local (qwen3-embedding) must be running and reachable through the
     Caddy HTTPS proxy before you run this.
 
+    The final script, 10_verify.sql, is a read-only gate that asserts every
+    object and seed set exists; it RAISERRORs (sev 16) so -b stops the deploy
+    on any failure.
+
 .PARAMETER Server
     SQL Server instance to deploy to. Default: localhost.
 
