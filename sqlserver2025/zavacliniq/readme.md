@@ -126,7 +126,7 @@ require:
 ```
 sqlcmd -S localhost -d master     -E -I -i build\00_prereqs.sql
 sqlcmd -S localhost -d master     -E -I -i build\01_database.sql
-sqlcmd -S localhost -d zavacliniq -E -I -i build\02_schema.sql   # ...and so on through 12
+sqlcmd -S localhost -d zavacliniq -E -I -i build\02_schema.sql   # ...and so on through 10
 ```
 
 | # | Script | Runs against | Purpose |
@@ -139,21 +139,22 @@ sqlcmd -S localhost -d zavacliniq -E -I -i build\02_schema.sql   # ...and so on 
 | 05 | `build/05_generate_embeddings.sql` | zavacliniq | Generate 1024-dim embeddings for all chunks via `AI_GENERATE_EMBEDDINGS` |
 | 06 | `build/06_create_vector_index.sql` | zavacliniq | Create DiskANN vector index on embeddings (cosine metric, MAXDOP=8) |
 | 07 | `build/07_create_proc_for_vector_search.sql` | zavacliniq | Create `content.SearchChunksByPrompt_Vector` — vector search with 3x over-fetch for post-filtering |
-| 09 | `build/09_ai_agent_care_plan.sql` | zavacliniq | Create `care.usp_ai_agent_care_plan` — RAG agent proc (auto-detects Phi-4 variant, builds prompt, calls LLM, parses JSON, writes ledger) |
-| 12 | `build/12_add_clinics.sql` | zavacliniq | Create `ref.States` lookup + `org.Clinics` (25 clinics); add 5 patients with vitals and care plans |
+| 08 | `build/08_ai_agent_care_plan.sql` | zavacliniq | Create `care.usp_ai_agent_care_plan` — RAG agent proc (auto-detects Phi-4 variant, builds prompt, calls LLM, parses JSON, writes ledger) |
+| 09 | `build/09_add_clinics.sql` | zavacliniq | Create `ref.States` lookup + `org.Clinics` (25 clinics); add 5 patients with vitals and care plans |
+| 10 | `build/10_verify.sql` | zavacliniq | Read-only post-deploy gate — asserts corpus, embeddings (one per chunk), external model, vector index, both procs, and seed data; `RAISERROR` (sev 16) stops the deploy on any failure |
 
 ## Demo Scripts
 
-After setup, use these to demonstrate the system live:
+After setup, use the consolidated on-stage scripts in [demo/](demo/) to demonstrate the
+system live. Only these two execute live:
 
 | Script | What it shows |
 |--------|---------------|
-| `build/08_example_vector_search.sql` | Vector search for "Bad migraine, blurry vision" — returns top ranked clinical evidence chunks (~400ms) |
-| `build/10_care_plan_prompt.sql` | Full RAG pipeline end-to-end: vector search → prompt assembly → Foundry Local inference → JSON parse → ledger insert (~60-85s) |
+| `demo/04_call_vector_search.sql` | Vector search for "Bad migraine, blurry vision" — returns top ranked clinical evidence chunks (~400ms) |
+| `demo/06_call_ai_agent_care_plan.sql` | Full RAG pipeline end-to-end: vector search → prompt assembly → Foundry Local inference → JSON parse → ledger insert (~60-85s) |
 
-> A consolidated, on-stage version of these steps (fewer files, teaching order, with
-> slides and an SSMS Copilot prompt) lives in [demo/](demo/). Those scripts are marked
-> **do not execute** — they recreate objects the `build/` scripts already deployed.
+> The other `demo/` scripts (teaching order, with slides and an SSMS Copilot prompt) are
+> marked **do not execute** — they recreate objects the `build/` scripts already deployed.
 
 ### What the care plan includes
 
@@ -175,7 +176,7 @@ Presentation assets live in [resources/](resources/):
 | `resources/architecture-slide.html` | Single-edge-device architecture diagram (1280×720, 16:9) |
 | `resources/architecture-slide.png` | Rendered slide (2560×1440) for full-screen PowerPoint |
 
-> **Note:** The tablet UI uses hardcoded data for visual demo purposes. The SQL scripts (`build/10_care_plan_prompt.sql`) run the real end-to-end RAG flow against Foundry Local.
+> **Note:** The tablet UI uses hardcoded data for visual demo purposes. The SQL scripts (`demo/06_call_ai_agent_care_plan.sql`) run the real end-to-end RAG flow against Foundry Local.
 
 ## Demo Walkthrough (on-stage)
 
@@ -209,12 +210,6 @@ the `build/` scripts already deployed; run only the two marked **EXECUTE LIVE**.
 
 > Regenerate the slide PNG with the [html-slide-to-png](../../.github/skills/html-slide-to-png/SKILL.md) skill
 > (Edge classic headless at `--window-size=1280,720 --force-device-scale-factor=2`).
-
-## Utility Files
-
-| File | Purpose |
-|------|---------|
-| `build/11_patient_care_plan_archive.sql` | Bulk-insert archive rows for storage/perf demos |
 
 ## Troubleshooting
 

@@ -2,8 +2,6 @@
    Demo: Call clinical.usp_clinical_recommendation
    Picks a patient with an open encounter and asks for a recommendation
    ======================================================================= */
-USE zavahospital;
-GO
 
 -- Pick a patient who has vitals, symptoms, allergies, reason, and an open encounter
 DECLARE @pid INT;

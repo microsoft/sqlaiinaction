@@ -4,8 +4,6 @@
    Model: nvidia/nv-embedqa-e5-v5-query (1024 dimensions, -query suffix avoids input_type requirement)
    No credential needed — endpoint is open, TLS only
    ======================================================================= */
-USE zavahospital;
-GO
 
 IF EXISTS (SELECT 1 FROM sys.external_models WHERE name = N'NIMEmbeddingModel')
     DROP EXTERNAL MODEL NIMEmbeddingModel;

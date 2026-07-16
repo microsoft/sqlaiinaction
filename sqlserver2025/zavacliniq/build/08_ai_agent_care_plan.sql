@@ -1,3 +1,12 @@
+/* ============================================================================
+   ZavaClinIQ – Step 8: RAG Care-Plan Agent Procedure
+
+   Create care.usp_ai_agent_care_plan — vector search for evidence, assemble the
+   prompt, call the Phi-4 chat model on Foundry Local (auto-detects the loaded
+   variant), parse the JSON care plan, and append to care.CarePlanLedger.
+
+   Run against:  zavacliniq
+============================================================================ */
 CREATE OR ALTER PROCEDURE care.usp_ai_agent_care_plan
   @prompt         NVARCHAR(MAX),   -- free text query from user
   @patient_json   JSON,            -- patient context as native JSON

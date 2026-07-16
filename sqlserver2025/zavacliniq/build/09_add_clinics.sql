@@ -1,3 +1,12 @@
+/* ============================================================================
+   ZavaClinIQ – Step 9: Clinics & Patient Seed Data
+
+   Creates ref.States, org.Clinics (25 locations), and care.PatientClinic, then
+   seeds patient vitals (care.PatientVitals) and care plans (care.PatientCarePlan).
+   Independent of the embedding pipeline — safe to run last.
+
+   Run against:  zavacliniq
+============================================================================ */
 /* ---------------------------------------------------------------------------
    Reference lookup: US states — FK target for org.Clinics.StateCode.
    Seeded with the states referenced by the clinic rows below.

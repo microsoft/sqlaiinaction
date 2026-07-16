@@ -5,9 +5,10 @@
 
 .DESCRIPTION
     Runs build/*.sql against SQL Server 2025. Scripts 00-01 run against master
-    (create the database); 02+ run against zavacliniq. Each script carries its
-    own USE statement, so -d is passed only to match the script's "Run against:"
-    header.
+    (00 = server prereqs, 01 = CREATE DATABASE). Scripts 02+ carry NO USE
+    statement, so -d sets the database context — this keeps them Azure SQL
+    Database compatible (Azure SQL does not support USE to switch databases).
+    In SSMS you must set the database dropdown yourself before running 02+.
 
     Uses `sqlcmd -I` because QUOTED_IDENTIFIER must be ON for the JSON CHECK
     constraints (02_schema.sql) and CREATE VECTOR INDEX (06_create_vector_index.sql);
@@ -18,9 +19,9 @@
     Foundry Local (qwen3-embedding) must be running and reachable through the
     Caddy HTTPS proxy before you run this.
 
-    The demo scripts (08_example_vector_search.sql, 10_care_plan_prompt.sql) and
-    the archive utility (11_patient_care_plan_archive.sql) are intentionally
-    excluded — they are run interactively, not as part of deployment.
+    The final script, 10_verify.sql, is a read-only gate that asserts every
+    object and seed set exists; it RAISERRORs (sev 16) so -b stops the deploy
+    on any failure.
 
 .PARAMETER Server
     SQL Server instance to deploy to. Default: localhost.
@@ -45,7 +46,7 @@ if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
 
 $scriptDir = $PSScriptRoot
 
-# Ordered build set. 08 & 10 are demo scripts; 11 is a utility — excluded.
+# Ordered build set — 00-09 build objects/seed data; 10 verifies the result.
 $steps = @(
     @{ Db = 'master';     File = '00_prereqs.sql' }
     @{ Db = 'master';     File = '01_database.sql' }
@@ -55,8 +56,9 @@ $steps = @(
     @{ Db = 'zavacliniq'; File = '05_generate_embeddings.sql' }   # calls Foundry Local
     @{ Db = 'zavacliniq'; File = '06_create_vector_index.sql' }
     @{ Db = 'zavacliniq'; File = '07_create_proc_for_vector_search.sql' }
-    @{ Db = 'zavacliniq'; File = '09_ai_agent_care_plan.sql' }
-    @{ Db = 'zavacliniq'; File = '12_add_clinics.sql' }
+    @{ Db = 'zavacliniq'; File = '08_ai_agent_care_plan.sql' }
+    @{ Db = 'zavacliniq'; File = '09_add_clinics.sql' }
+    @{ Db = 'zavacliniq'; File = '10_verify.sql' }               # read-only post-deploy gate
 )
 
 $total = $steps.Count

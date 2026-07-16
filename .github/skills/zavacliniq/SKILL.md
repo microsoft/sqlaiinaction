@@ -32,7 +32,7 @@ SQL Server 2025 → HTTPS → Caddy proxy → Foundry Local (localhost)
 - Phi-4 model ID is **variant-specific** per machine — proc auto-detects via `/v1/models` endpoint
 - `foundry model load` (NOT `foundry model run`) — `run` is interactive chat, `load` serves the REST API
 - Daemon port is pinned via `foundry config set port 5273`; start with `foundry server start` (0.10.x; the old `foundry service` commands are gone)
-- `01_database.sql` runs against **master** (creates the database). All other scripts run against **zavacliniq**.
+- `00_prereqs.sql` (enables `external rest endpoint`) and `01_database.sql` (creates the database) run against **master**. All other scripts run against **zavacliniq**.
 - Post-filter compensation: `VECTOR_SEARCH()` applies JOINs/WHERE after the ANN scan, so procs over-fetch 3x
 - Care plan proc generates structured JSON: assessment, contraindications, medications (name/dose/route), follow-up
 - Care plans are persisted to `care.CarePlanLedger` (append-only ledger) with full audit trail
@@ -78,14 +78,17 @@ sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\04_ai_model.sql"
 sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\05_generate_embeddings.sql"           # calls Foundry Local
 sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\06_create_vector_index.sql"
 sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\07_create_proc_for_vector_search.sql"
-sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\09_ai_agent_care_plan.sql"
-sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\12_add_clinics.sql"
+sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\08_ai_agent_care_plan.sql"
+sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\09_add_clinics.sql"
+sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\10_verify.sql"
 ```
 
-## Demo Scripts (run after deployment)
+## Demo Scripts (run live after deployment)
+The two live demo scripts are in the `demo/` subfolder:
 ```powershell
-sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\08_example_vector_search.sql"
-sqlcmd -S localhost -d zavacliniq -E -I -i "$scriptDir\10_care_plan_prompt.sql"               # full RAG pipeline (~60-85s)
+$demoDir = 'c:\sqlaiinaction\sqlserver2025\zavacliniq\demo'
+sqlcmd -S localhost -d zavacliniq -E -I -i "$demoDir\04_call_vector_search.sql"
+sqlcmd -S localhost -d zavacliniq -E -I -i "$demoDir\06_call_ai_agent_care_plan.sql"          # full RAG pipeline (~60-85s)
 ```
 
 ## Demo Walkthrough (on-stage)
@@ -113,7 +116,7 @@ Regenerate `architecture-slide.png` with the **html-slide-to-png** skill (Edge c
 
 ## Seed Data
 - 15 clinical documents, 38 text chunks (SOPs, symptom playbooks, escalation policies, allergy cross-reference)
-- 25 clinic locations, 5 patients with vitals and care plans (added by `12_add_clinics.sql`)
+- 25 clinic locations, 5 patients with vitals and care plans (added by `09_add_clinics.sql`)
 
 ## Prerequisites (before running scripts)
 1. Run `build/Setup-FoundryLocal.ps1` — provisions the Foundry daemon + both models, starts Caddy on 8444/8445, HTTPS sanity-checks both ports, and imports Caddy's root CA + restarts SQL Server (one UAC prompt; skipped when already trusted, or with `-SkipCertTrust`).

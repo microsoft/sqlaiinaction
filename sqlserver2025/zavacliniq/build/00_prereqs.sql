@@ -1,9 +1,12 @@
 /* ============================================================================
-   PREREQS: Enable REST calls from T‑SQL and note HTTPS requirement.
+   ZavaClinIQ – Step 0: Prerequisites
 
-   sp_invoke_external_rest_endpoint docs:
+   Enable REST calls from T-SQL (sp_invoke_external_rest_endpoint) and note the
+   HTTPS requirement. Docs:
    https://learn.microsoft.com/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql
    (SQL Server 2025 / Azure SQL / MI / SQL DB in Fabric)                         -- © Microsoft Docs
+
+   Run against:  master
 ============================================================================ */
 
 EXEC sp_configure 'show advanced options', 1;

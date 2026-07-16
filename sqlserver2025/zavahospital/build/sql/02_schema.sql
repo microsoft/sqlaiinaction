@@ -11,29 +11,6 @@
 SET NOCOUNT ON;
 GO
 
-/* =========================
-   Create database (SQL Server 2025)
-   ========================= */
-USE master;
-GO
-IF DB_ID(N'zavahospital') IS NULL
-    CREATE DATABASE zavahospital;
-GO
-ALTER DATABASE zavahospital SET ACCELERATED_DATABASE_RECOVERY = ON;
-ALTER DATABASE zavahospital SET OPTIMIZED_LOCKING = ON;
-GO
-USE zavahospital;
-GO
-
-/* =========================
-   Database scoped settings
-   ========================= */
-ALTER DATABASE SCOPED CONFIGURATION SET PARAMETER_SNIFFING = ON;
-ALTER DATABASE SCOPED CONFIGURATION SET IDENTITY_CACHE = ON;
-ALTER DATABASE SCOPED CONFIGURATION SET VERBOSE_TRUNCATION_WARNINGS = ON;
-ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON;
-GO
-
 /* ============================================================
    Ensure schemas exist FIRST so two-part names always parse
    ============================================================ */
