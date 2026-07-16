@@ -427,3 +427,6 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Saved Copilot chat session notes (local working state, never committed)
+chatsessions/
