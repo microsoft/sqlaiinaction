@@ -16,8 +16,8 @@ RECONFIGURE;
 
 /*
   IMPORTANT:
-  - The EXTERNAL MODEL (06_ai_model.sql) and the clinical-recommendation proc
-    (11_clinical_recommendation.sql) call NVIDIA NIM on AKS over HTTPS via
+  - The EXTERNAL MODEL (05_ai_model.sql) and the clinical-recommendation proc
+    (10_clinical_recommendation.sql) call NVIDIA NIM on AKS over HTTPS via
     AI_GENERATE_EMBEDDINGS / sp_invoke_external_rest_endpoint.
   - sp_invoke_external_rest_endpoint requires HTTPS with a certificate trusted
     by the SQL Server host OS.

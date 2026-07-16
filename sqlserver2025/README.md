@@ -75,8 +75,6 @@ adds its own model-serving specifics (Foundry Local vs. NIM on AKS).
   certificate error.
 - **Hostname/DNS resolution** from the SQL host to the serving endpoint (Caddy ports
   `8444`/`8445` for ZavaClinIQ; `nim-aks.local` in the hosts file for ZavaHospital).
-- **A database master key** where the demo creates external-endpoint credentials
-  (see each demo's setup scripts).
 
 See each demo's `readme.md` for exact model IDs, ports, placeholders, and
 troubleshooting.

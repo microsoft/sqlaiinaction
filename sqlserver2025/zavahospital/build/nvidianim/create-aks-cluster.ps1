@@ -34,18 +34,27 @@ Invoke-Az account set --subscription $Subscription
 Write-Host "Creating resource group..." -ForegroundColor Yellow
 Invoke-Az group create --name $ResourceGroup --location $Location -o none
 
-# Create AKS cluster with system node pool (small CPU nodes) + App Routing
+# Create AKS cluster with system node pool (small CPU nodes) + App Routing.
+# --node-count 2: a single 2-vCPU DS2_v2 system node cannot fit the standard AKS
+# addon set (Defender, Azure Policy/gatekeeper, metrics-server, coredns ~1.6 vCPU
+# requested) AND the App Routing nginx ingress controller (~0.5 vCPU). With one node
+# the nginx pods stay Pending ("Insufficient cpu"), the ingress has no endpoints, and
+# the LoadBalancer front-end times out. Two system nodes give the scheduler room.
+# --node-os-upgrade-channel NodeImage keeps node OS images current automatically so
+# the cluster self-patches host-kernel CVEs. (SecurityPatch channel is not supported
+# on Azure Linux GPU VMs, so NodeImage is the correct channel here.)
 Write-Host "Creating AKS cluster (this takes ~5 minutes)..." -ForegroundColor Yellow
 Invoke-Az aks create `
     --resource-group $ResourceGroup `
     --name $ClusterName `
     --location $Location `
-    --node-count 1 `
+    --node-count 2 `
     --node-vm-size Standard_DS2_v2 `
     --enable-app-routing `
     --enable-oidc-issuer `
     --generate-ssh-keys `
     --os-sku AzureLinux `
+    --node-os-upgrade-channel NodeImage `
     -o none
 
 # Add GPU node pool — 2x NC4as_T4_v3 (1x T4 16GB each)

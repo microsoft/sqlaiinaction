@@ -12,8 +12,6 @@
 
    ** FOR DEMONSTRATION – do not execute (already deployed) **
    ======================================================================= */
-USE zavahospital;
-GO
 
 -- -----------------------------------------------------------------------
 -- 1. Register NVIDIA NIM as an External Model

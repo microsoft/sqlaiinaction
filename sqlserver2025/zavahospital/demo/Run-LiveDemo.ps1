@@ -72,7 +72,7 @@ for ($i = 0; $i -lt $total; $i++) {
     }
 
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
-    & sqlcmd -S $Server -d zavahospital -E -I -b -i $path
+    & sqlcmd -S $Server -d zavahospital -E -I -b -f 65001 -i $path
     $sw.Stop()
 
     if ($LASTEXITCODE -ne 0) {

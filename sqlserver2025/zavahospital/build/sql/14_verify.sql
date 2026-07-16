@@ -1,5 +1,5 @@
 /* ============================================================================
-   ZavaHospital – Step 15: Build Verification (15_verify.sql)
+   ZavaHospital – Step 14: Build Verification (14_verify.sql)
 
    Read-only post-deploy gate, run as the final deploy step against zavahospital.
    Asserts every object and seed set the earlier scripts should have produced.
@@ -39,13 +39,13 @@ ELSE BEGIN SET @fail += 1; PRINT 'FAIL  core.Encounters is empty'; END
 IF @notes > 0      PRINT 'PASS  clinical.DoctorNotes      = ' + CONVERT(varchar,@notes);
 ELSE BEGIN SET @fail += 1; PRINT 'FAIL  clinical.DoctorNotes is empty'; END
 
--- 3) Encounter embeddings generated (proves 08_genembeddings ran against NIM)
+-- 3) Encounter embeddings generated (proves 07_genembeddings ran against NIM)
 IF @encVec > 0 AND @encVecNull = 0
     PRINT 'PASS  clinical.EncounterVectors = ' + CONVERT(varchar,@encVec) + ' (no NULL vectors)';
 ELSE BEGIN SET @fail += 1; PRINT 'FAIL  EncounterVectors empty or has NULL embeddings ('
     + CONVERT(varchar,@encVec) + ' rows, ' + CONVERT(varchar,@encVecNull) + ' NULL)'; END
 
--- 4) Doctor-note embeddings — one per note (proves 12_embeddingtable ran against NIM)
+-- 4) Doctor-note embeddings — one per note (proves 11_embeddingtable ran against NIM)
 IF @notes > 0 AND @noteEmb = @notes
     PRINT 'PASS  DoctorNotesEmbeddings     = ' + CONVERT(varchar,@noteEmb) + ' / ' + CONVERT(varchar,@notes);
 ELSE BEGIN SET @fail += 1; PRINT 'FAIL  DoctorNotesEmbeddings ' + CONVERT(varchar,@noteEmb)

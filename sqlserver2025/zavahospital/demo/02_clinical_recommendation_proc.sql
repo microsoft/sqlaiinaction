@@ -10,8 +10,6 @@
 
    ** FOR DEMONSTRATION – do not execute (already deployed) **
    ======================================================================= */
-USE zavahospital;
-GO
 
 CREATE OR ALTER PROCEDURE clinical.usp_clinical_recommendation
 (
