@@ -7,7 +7,7 @@ Inpatient clinical assistant demo using **SQL Server 2025** vector search, DiskA
 | You want to… | Go to |
 |---|---|
 | **Stand up NIM on AKS first** (required before any SQL) | [build/nvidianim/](build/nvidianim/) folder — AKS + GPU + NIM containers + ingress |
-| **Deploy the demo database from scratch** | Numbered scripts `00_prereqs.sql` → `17_call_search_doctor_notes.sql` in the [build/](build/) folder — see [Setup Scripts](#setup-scripts-run-in-order) |
+| **Deploy the demo database from scratch** | Numbered scripts `00_prereqs.sql` → `15_verify.sql` in the [build/](build/) folder — see [Setup Scripts](#setup-scripts-run-in-order) |
 | **Present / run the demo on stage** | [demo/](demo/) folder — 5 clean walkthrough scripts (`01_…` → `05_…`) plus a slide and an SSMS Copilot prompt. These assume the DB is already deployed. |
 | **Stand up the UI demos** | [UI Demos](#ui-demos) — open the HTML files in [resources/](resources/) in a browser |
 
@@ -70,7 +70,7 @@ command line with `-v`:
 
 | Script | Variable | What it is |
 |--------|----------|------------|
-| `build/sql/06_dbcreds.sql` | `MasterKeyPassword` | Database master-key password (any strong password) |
+| `build/sql/05_dbcreds.sql` | `MasterKeyPassword` | Database master-key password (any strong password) |
 | `build/sql/zavaces.sql` (Azure SQL only) | `MasterKeyPassword` | Database master-key password |
 | `build/sql/zavaces.sql` | `EventHubNamespace` | Event Hubs namespace, e.g. `myns` (no `.servicebus.windows.net`) |
 | `build/sql/zavaces.sql` | `EventHubName` | Event Hub name |
@@ -79,7 +79,7 @@ command line with `-v`:
 
 Example:
 ```powershell
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\06_dbcreds.sql `
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\05_dbcreds.sql `
     -v MasterKeyPassword="<your-strong-password>"
 ```
 
@@ -124,12 +124,12 @@ public IP of your NIM AKS ingress (from `kubectl get ingress -n nim`).
 ### SQL Server 2025 Features Used
 | Feature | Where |
 |---------|-------|
-| `CREATE EXTERNAL MODEL` | `build/sql/07_ai_model.sql` — connects embedding model to NIM on AKS |
-| `AI_GENERATE_EMBEDDINGS` | `build/sql/09_genembeddings.sql`, `build/sql/14_embeddingtable.sql` — generate 1024-dim vectors |
-| `VECTOR_SEARCH()` | `build/sql/11_find_similar_cases.sql`, `build/sql/16_search_doctor_notes.sql` — DiskANN ANN search |
-| `CREATE VECTOR INDEX` (DiskANN) | `build/sql/10_create_vector_index.sql` — cosine metric, MAXDOP=8 |
-| `VECTOR(1024)` data type | `build/sql/08_embedding_table.sql`, `build/sql/14_embeddingtable.sql` |
-| `sp_invoke_external_rest_endpoint` | `build/sql/12_clinical_recommendation.sql` — call NIM chat endpoint |
+| `CREATE EXTERNAL MODEL` | `build/sql/06_ai_model.sql` — connects embedding model to NIM on AKS |
+| `AI_GENERATE_EMBEDDINGS` | `build/sql/08_genembeddings.sql`, `build/sql/12_embeddingtable.sql` — generate 1024-dim vectors |
+| `VECTOR_SEARCH()` | `build/sql/10_find_similar_cases.sql`, `build/sql/14_search_doctor_notes.sql` — DiskANN ANN search |
+| `CREATE VECTOR INDEX` (DiskANN) | `build/sql/09_create_vector_index.sql` — cosine metric, MAXDOP=8 |
+| `VECTOR(1024)` data type | `build/sql/07_embedding_table.sql`, `build/sql/12_embeddingtable.sql` |
+| `sp_invoke_external_rest_endpoint` | `build/sql/11_clinical_recommendation.sql` — call NIM chat endpoint |
 | Append-only Ledger | `build/sql/02_schema.sql` — `clinical.DoctorNotes` immutable audit trail |
 | Row-Level Security | `build/sql/02_schema.sql` — scope access by building/ward via `SESSION_CONTEXT` |
 | Accelerated Database Recovery | `build/sql/01_database.sql` — `ACCELERATED_DATABASE_RECOVERY = ON` |
@@ -143,11 +143,11 @@ SSMS, or the VS Code MSSQL extension. The examples below use `sqlcmd` with
 Windows auth against a local instance; adjust `-S` / `-U` / `-P` for your
 server.
 
-> `06_dbcreds.sql` requires `-v MasterKeyPassword="<your-strong-password>"`.
+> `05_dbcreds.sql` requires `-v MasterKeyPassword="<your-strong-password>"`.
 > See [Configuration / Placeholders](#configuration--placeholders).
 >
 > `-I` (QUOTED_IDENTIFIER ON) is required — sqlcmd defaults it OFF, and
-> `CREATE VECTOR INDEX` (scripts 10, 15) needs it ON.
+> `CREATE VECTOR INDEX` (scripts 09, 13) needs it ON.
 
 ```powershell
 # Enable external REST endpoint (server-level, run against master)
@@ -166,29 +166,32 @@ sqlcmd -S localhost -d zavahospital -E -I -i build\sql\03_seeding.sql
 sqlcmd -S localhost -d zavahospital -E -I -i build\sql\04_procs.sql
 
 # Create master key for TLS
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\06_dbcreds.sql `
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\05_dbcreds.sql `
     -v MasterKeyPassword="<your-strong-password>"
 
 # Create EXTERNAL MODEL pointing to NIM embeddings
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\07_ai_model.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\06_ai_model.sql
 
 # Create encounter embedding table + generate embeddings
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\08_embedding_table.sql
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\09_genembeddings.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\07_embedding_table.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\08_genembeddings.sql
 
 # Create DiskANN vector index
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\10_create_vector_index.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\09_create_vector_index.sql
 
 # Create similar-cases search proc
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\11_find_similar_cases.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\10_find_similar_cases.sql
 
 # Create clinical recommendation proc (vector search + NIM chat)
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\12_clinical_recommendation.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\11_clinical_recommendation.sql
 
 # Create doctor notes embedding table + search procs
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\14_embeddingtable.sql
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\15_create_notes_vector_index.sql
-sqlcmd -S localhost -d zavahospital -E -I -i build\sql\16_search_doctor_notes.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\12_embeddingtable.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\13_create_notes_vector_index.sql
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\14_search_doctor_notes.sql
+
+# Verify the build (read-only gate)
+sqlcmd -S localhost -d zavahospital -E -I -i build\sql\15_verify.sql
 ```
 
 | # | Script | Purpose |
@@ -198,17 +201,17 @@ sqlcmd -S localhost -d zavahospital -E -I -i build\sql\16_search_doctor_notes.sq
 | 02 | `02_schema.sql` | Create schemas, tables, RLS, ledger |
 | 03 | `03_seeding.sql` | Seed buildings, rooms, beds, providers, patients, encounters, vitals, symptoms, orders, doctor notes, alerts |
 | 04 | `04_procs.sql` | Create operational procs (`usp_GetCurrentPatientVitals`, `usp_GetPatientSymptoms`, `usp_CreateOrder`, etc.) |
-| 05 | `05_call_procs.sql` | Test proc calls |
-| 06 | `06_dbcreds.sql` | Create database master key (for TLS trust) |
-| 07 | `07_ai_model.sql` | Create `NIMEmbeddingModel` EXTERNAL MODEL → `nim-aks.local` |
-| 08 | `08_embedding_table.sql` | Create `clinical.EncounterVectors` table (VECTOR(1024)) |
-| 09 | `09_genembeddings.sql` | Generate encounter narrative embeddings (composite text → NIM → vector) |
-| 10 | `10_create_vector_index.sql` | Create DiskANN vector index on `EncounterVectors` (cosine) |
-| 11 | `11_find_similar_cases.sql` | Create `clinical.usp_findsimilarcases` proc — vector search with 3x over-fetch |
-| 12 | `12_clinical_recommendation.sql` | Create `clinical.usp_clinical_recommendation` proc — vector search + NIM chat (llama-3.2-3b) |
-| 14 | `14_embeddingtable.sql` | Create `clinical.DoctorNotesEmbeddings` table + populate from NIM |
-| 15 | `15_create_notes_vector_index.sql` | Create DiskANN vector index on `DoctorNotesEmbeddings` (cosine) |
-| 16 | `16_search_doctor_notes.sql` | Create `clinical.usp_search_doctor_notes` proc — vector search on doctor notes |
+| 05 | `05_dbcreds.sql` | Create database master key (for TLS trust) |
+| 06 | `06_ai_model.sql` | Create `NIMEmbeddingModel` EXTERNAL MODEL → `nim-aks.local` |
+| 07 | `07_embedding_table.sql` | Create `clinical.EncounterVectors` table (VECTOR(1024)) |
+| 08 | `08_genembeddings.sql` | Generate encounter narrative embeddings (composite text → NIM → vector) |
+| 09 | `09_create_vector_index.sql` | Create DiskANN vector index on `EncounterVectors` (cosine) |
+| 10 | `10_find_similar_cases.sql` | Create `clinical.usp_findsimilarcases` proc — vector search with 3x over-fetch |
+| 11 | `11_clinical_recommendation.sql` | Create `clinical.usp_clinical_recommendation` proc — vector search + NIM chat (llama-3.2-3b) |
+| 12 | `12_embeddingtable.sql` | Create `clinical.DoctorNotesEmbeddings` table + populate from NIM |
+| 13 | `13_create_notes_vector_index.sql` | Create DiskANN vector index on `DoctorNotesEmbeddings` (cosine) |
+| 14 | `14_search_doctor_notes.sql` | Create `clinical.usp_search_doctor_notes` proc — vector search on doctor notes |
+| 15 | `15_verify.sql` | Read-only post-deploy gate — asserts schemas, seed data, both embedding sets, external model, both vector indexes, and the three AI procs; `RAISERROR` (sev 16) stops the deploy on any failure |
 
 ## Demo Walkthrough (on-stage)
 
@@ -219,30 +222,21 @@ deployed** — not a second deployment. Present the scripts in order:
 |---|--------|------|
 | — | `resources/architecture-slide.html` / `.png` | Opening architecture slide (AMD / HPE sponsor variants alongside) |
 | 01 | `demo/01_clinical_recommendation_building_blocks.sql` | Narrate the four building blocks (EXTERNAL MODEL, VECTOR, embeddings, index) — **do not execute** |
-| 02 | `demo/02_clinical_recommendation_proc.sql` | Walk the RAG proc body — **do not execute** (`CREATE OR ALTER` teaching copy of `build/12`) |
+| 02 | `demo/02_clinical_recommendation_proc.sql` | Walk the RAG proc body — **do not execute** (`CREATE OR ALTER` teaching copy of `build/11`) |
 | 03 | `demo/03_call_clinical_recommendation.sql` | **EXECUTE LIVE** — RAG recommendation for a random patient via NIM chat |
-| 04 | `demo/04_doctor_notes_vector_search.sql` | Narrate note embedding + search proc — **do not execute** (teaching copy of `build/14-16`) |
+| 04 | `demo/04_doctor_notes_vector_search.sql` | Narrate note embedding + search proc — **do not execute** (teaching copy of `build/12-14`) |
 | 05 | `demo/05_call_search_doctor_notes.sql` | **EXECUTE LIVE** — vector search over doctor notes |
 | — | `demo/ssms_copilot_prompt.md` | Closer — same search via SSMS GitHub Copilot in plain clinician language |
 
 > **All procedures and indexes are created by `build/`, not by `demo/`.** `demo/01`
 > and `demo/04` are narration; `demo/02` is a `CREATE OR ALTER` teaching copy of
-> `build/sql/12_clinical_recommendation.sql` that would **overwrite the deployed proc**
+> `build/sql/11_clinical_recommendation.sql` that would **overwrite the deployed proc**
 > if run. Only `demo/03` and `demo/05` execute — both are pure `EXEC` of
 > already-deployed procs.
 
 > **Run the live scripts automatically:** `demo\Run-LiveDemo.ps1` runs only
 > `demo/03` and `demo/05` in order (`-Pause` waits for Enter before each, for
 > stage pacing).
-
-The ad-hoc "call the proc" scripts in [build/](build/) used during deployment
-verification:
-
-| Script | What it shows |
-|--------|---------------|
-| `build/sql/13_call_recommendation.sql` | Call `usp_clinical_recommendation` with a random patient |
-| `build/sql/17_call_search_doctor_notes.sql` | Call `usp_search_doctor_notes` ("bad migraine, blurry vision") |
-| `build/sql/05_call_procs.sql` | Call operational procs (vitals, symptoms, create order) |
 
 ## UI Demos
 

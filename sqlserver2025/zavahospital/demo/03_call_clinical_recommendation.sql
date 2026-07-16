@@ -7,8 +7,6 @@
 
    ** EXECUTE THIS SCRIPT LIVE **
    ======================================================================= */
-USE zavahospital;
-GO
 
 DECLARE @pid INT;
 SELECT TOP (1) @pid = p.PatientID

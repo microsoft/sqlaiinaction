@@ -11,7 +11,7 @@
    (no api-key), only TLS is required for sp_invoke_external_rest_endpoint.
 
    Pass the master-key password via sqlcmd -v, or edit the :setvar below:
-     sqlcmd -S localhost -d zavahospital -E -i 06_dbcreds.sql ^
+     sqlcmd -S localhost -d zavahospital -E -i 05_dbcreds.sql ^
         -v MasterKeyPassword="<your-strong-password>"
    ======================================================================= */
 :setvar MasterKeyPassword "REPLACE_WITH_STRONG_PASSWORD"
