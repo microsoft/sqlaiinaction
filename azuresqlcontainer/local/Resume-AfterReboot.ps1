@@ -124,7 +124,7 @@ Write-Step "2/6 Wait for SQL on localhost,$SqlPort"
 #    Ollama + Caddy up if they aren't running yet (otherwise Warmup hits
 #    a closed port and silently no-ops).
 Write-Step "3/6 Verify-Build"
-& (Join-Path $PSScriptRoot 'Verify-Build.ps1')
+& (Join-Path $PSScriptRoot 'build\Verify-Build.ps1')
 
 # 4. Warmup AI models (Ollama + Caddy guaranteed running after step 3).
 Write-Step "4/6 Warmup Ollama models"

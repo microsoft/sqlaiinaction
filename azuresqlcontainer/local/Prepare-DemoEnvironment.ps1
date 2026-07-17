@@ -233,7 +233,7 @@ Write-Host "Container: $ContainerName  SQL: localhost,$SqlPort" -ForegroundColor
 Write-Host "Start LiveSite: $(-not $SkipStart)" -ForegroundColor DarkGray
 
 Invoke-Step -Number 1 -Name 'Build bootstrap (install/detect/provision)' -Action {
-    & "$PSScriptRoot\Build.ps1" `
+    & "$PSScriptRoot\build\Build.ps1" `
         -ContainerName $ContainerName `
         -SqlPort $SqlPort `
         -SaPassword $SaPassword `
@@ -245,7 +245,7 @@ Invoke-Step -Number 1 -Name 'Build bootstrap (install/detect/provision)' -Action
 }
 
 Invoke-Step -Number 2 -Name 'Database reset + pre-stage (drop/recreate + seed)' -Action {
-    & "$PSScriptRoot\deploy-prestage.ps1" `
+    & "$PSScriptRoot\build\deploy-prestage.ps1" `
         -Server "localhost,$SqlPort" `
         -SaPassword $SaPassword `
         -SqlAdminPassword $SqlAdminPassword
@@ -271,7 +271,7 @@ Invoke-Step -Number 4 -Name 'Warm AI models' -Action {
 }
 
 Invoke-Step -Number 5 -Name 'Verify required prereqs' -Action {
-    & "$PSScriptRoot\Verify-Build.ps1" `
+    & "$PSScriptRoot\build\Verify-Build.ps1" `
         -ContainerName $ContainerName `
         -SqlPort $SqlPort `
         -SaPassword $SaPassword

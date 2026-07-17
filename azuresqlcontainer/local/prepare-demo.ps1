@@ -69,8 +69,6 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-. (Join-Path $PSScriptRoot 'Common.ps1')
-
 function Write-Step {
     param([int]$Number, [string]$Name)
     Write-Host "`n=== Step $Number - $Name ===" -ForegroundColor Cyan
@@ -207,7 +205,7 @@ function Wait-SqlReady {
     $lastErr = $null
 
     while ((Get-Date) -lt $deadline) {
-        $out = Invoke-SqlsimQuery -Query 'SELECT 1' -Server $Server -User 'sa' -Password $Password -Quiet 2>&1
+        $out = & sqlcmd -S $Server -d master -U 'sa' -P $Password -C -h -1 -l 5 -Q 'SELECT 1' 2>&1
         if ($LASTEXITCODE -eq 0) {
             Write-Host "SQL is ready on $Server" -ForegroundColor Green
             return
@@ -310,7 +308,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 2 -Name 'Start SQL container'
-& "$PSScriptRoot\Start-AzureSqlContainer.ps1" `
+& "$PSScriptRoot\build\Start-AzureSqlContainer.ps1" `
     -Image $SqlImage `
     -ContainerName $ContainerName `
     -Port $SqlPort `
@@ -323,7 +321,7 @@ Write-Step -Number 3 -Name 'Wait for SQL readiness'
 Wait-SqlReady -Server $server -Password $SaPassword -TimeoutSeconds 180
 
 Write-Step -Number 4 -Name 'Prepare AI services in container'
-& "$PSScriptRoot\Prepare-AiContainer.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\build\Prepare-AiContainer.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Prepare-AiContainer.ps1 exited $LASTEXITCODE"
 }
@@ -336,7 +334,7 @@ Wait-SqlReady -Server $server -Password $SaPassword -TimeoutSeconds 240
 
 Write-Step -Number 7 -Name 'Deploy pre-stage schema and data'
 Invoke-WithRetry -Name 'deploy-prestage.ps1' -MaxAttempts 3 -DelaySeconds 8 -Action {
-    & "$PSScriptRoot\deploy-prestage.ps1" `
+    & "$PSScriptRoot\build\deploy-prestage.ps1" `
         -Server $server `
         -SaPassword $SaPassword `
         -SqlAdminPassword $SqlAdminPassword
@@ -360,7 +358,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 10 -Name 'Verify required prereqs'
-& "$PSScriptRoot\Verify-Build.ps1" `
+& "$PSScriptRoot\build\Verify-Build.ps1" `
     -ContainerName $ContainerName `
     -SqlPort $SqlPort `
     -SaPassword $SaPassword

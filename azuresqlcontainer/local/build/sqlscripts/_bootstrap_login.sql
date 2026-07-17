@@ -15,7 +15,7 @@
 
   Expects a sqlcmd-style variable $(SqlAdminPassword) to be substituted in
   before execution. deploy-prestage.ps1 passes this via
-  Invoke-SqlsimScript -SqlcmdVariables @{ SqlAdminPassword = $SqlAdminPassword }.
+  sqlcmd -v "SqlAdminPassword=<password>".
 ============================================================================*/
 USE master;
 GO

@@ -57,16 +57,11 @@ if ([string]::IsNullOrEmpty($SqlAdminPassword)) {
     throw 'SqlAdminPassword required. Pass -SqlAdminPassword or set $env:SQLAI_SQLADMIN_PASSWORD.'
 }
 
-. (Join-Path $PSScriptRoot 'Common.ps1')
-
-$sqlDir = Join-Path $PSScriptRoot 'sqlscripts'
+$sqlDir = Join-Path $PSScriptRoot 'sqlscripts'              # build/ deploy scripts (00-04, bootstrap)
+$demoSqlDir = Join-Path $PSScriptRoot '..\sqlscripts'       # on-stage scripts (05-07) live with the demo set
 if (-not (Test-Path $sqlDir)) {
     throw "SQL scripts directory not found: $sqlDir"
 }
-
-# Locate sqlsim via the standard resolver (PATH, $env:SQLSIM_PATH, repo dev path).
-$sqlsim = Get-Sqlsim
-Write-Host "Using sqlsim: $sqlsim" -ForegroundColor DarkGray
 
 function Invoke-SqlScript {
     param(
@@ -81,10 +76,10 @@ function Invoke-SqlScript {
     Write-Host "=== [$User] $name ===" -ForegroundColor Cyan
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
 
-    # Common.ps1::Invoke-SqlsimScript prepends the standard SET preamble so
-    # JSON / filtered / indexed-view / computed-column indexes don't fail Msg 1934.
-    $code = Invoke-SqlsimScript -Path $Path -Server $Server -User $User -Password $Password `
-                                -Database $Database -LoginTimeoutSeconds 30 -PassThruExitCode
+    # Each script carries its own SET preamble (top of file). -b sets ERRORLEVEL
+    # on SQL error; -x disables sqlcmd $() so literal corpus tokens pass through.
+    & sqlcmd -S $Server -d $Database -U $User -P $Password -C -b -x -i $Path | Out-Host
+    $code = $LASTEXITCODE
     $sw.Stop()
 
     if ($code -ne 0) {
@@ -96,11 +91,11 @@ function Invoke-SqlScript {
 # --- Step 1: sa bootstrap (creates sqladmin) ---
 if (-not $SkipBootstrap) {
     Write-Host "Step 1: sa bootstrap (one-time)" -ForegroundColor Yellow
-    # _bootstrap_login.sql references $(SqlAdminPassword); pass via SqlcmdVariables
-    # so the password is never written to disk as a literal.
-    Invoke-SqlsimScript -Path (Join-Path $sqlDir '_bootstrap_login.sql') `
-                        -Server $Server -User 'sa' -Password $SaPassword -Database 'master' `
-                        -SqlcmdVariables @{ SqlAdminPassword = $SqlAdminPassword }
+    # _bootstrap_login.sql references $(SqlAdminPassword); pass it via sqlcmd -v.
+    & sqlcmd -S $Server -d master -U 'sa' -P $SaPassword -C -b `
+             -v "SqlAdminPassword=$SqlAdminPassword" `
+             -i (Join-Path $sqlDir '_bootstrap_login.sql') | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "bootstrap failed (exit $LASTEXITCODE)" }
 } else {
     Write-Host "Step 1: SKIPPED (-SkipBootstrap)" -ForegroundColor DarkYellow
 }
@@ -137,7 +132,7 @@ if ($IncludeOnStage) {
         '07_log_timeline.sql'
     )
     foreach ($script in $onstage) {
-        Invoke-SqlScript -Path (Join-Path $sqlDir $script) `
+        Invoke-SqlScript -Path (Join-Path $demoSqlDir $script) `
                          -User 'sqladmin' -Password $SqlAdminPassword -Database 'zavalivesitedb'
     }
 }

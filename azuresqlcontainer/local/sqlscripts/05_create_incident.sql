@@ -1,3 +1,15 @@
+-- SET options ON so JSON/vector index DDL + DML on indexed tables don't hit
+-- Msg 1934 under sqlcmd (which defaults QUOTED_IDENTIFIER OFF). Kept at top so
+-- the script runs identically in sqlcmd, SSMS, and the MSSQL extension.
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
 /*============================================================================
   SQL and AI for Developers in Action — 05_create_incident.sql
   -----------------------------------------------------------------------------
