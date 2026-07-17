@@ -167,7 +167,8 @@ GO
 /*-----------------------------------------------------------
   JSON indexes
   -----------------------------------------------------------
-  See design.md §4.
+  Tenant isolation lives in the index: every hybrid query seeks
+  TenantId on a JSON index first (not in app code).
 
   NOTE: No JSON index on IncidentArchive.Tags($.errorCode) — the
         archive query is DiskANN-driven (vec_archive_embedding); the

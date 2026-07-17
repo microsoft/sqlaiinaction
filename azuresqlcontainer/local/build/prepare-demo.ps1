@@ -308,7 +308,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 2 -Name 'Start SQL container'
-& "$PSScriptRoot\build\Start-AzureSqlContainer.ps1" `
+& "$PSScriptRoot\container\Start-AzureSqlContainer.ps1" `
     -Image $SqlImage `
     -ContainerName $ContainerName `
     -Port $SqlPort `
@@ -321,7 +321,7 @@ Write-Step -Number 3 -Name 'Wait for SQL readiness'
 Wait-SqlReady -Server $server -Password $SaPassword -TimeoutSeconds 180
 
 Write-Step -Number 4 -Name 'Prepare AI services in container'
-& "$PSScriptRoot\build\Prepare-AiContainer.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\container\Prepare-AiContainer.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Prepare-AiContainer.ps1 exited $LASTEXITCODE"
 }
@@ -334,7 +334,7 @@ Wait-SqlReady -Server $server -Password $SaPassword -TimeoutSeconds 240
 
 Write-Step -Number 7 -Name 'Deploy pre-stage schema and data'
 Invoke-WithRetry -Name 'deploy-prestage.ps1' -MaxAttempts 3 -DelaySeconds 8 -Action {
-    & "$PSScriptRoot\build\deploy-prestage.ps1" `
+    & "$PSScriptRoot\deploy-prestage.ps1" `
         -Server $server `
         -SaPassword $SaPassword `
         -SqlAdminPassword $SqlAdminPassword
@@ -344,7 +344,7 @@ Invoke-WithRetry -Name 'deploy-prestage.ps1' -MaxAttempts 3 -DelaySeconds 8 -Act
 }
 
 Write-Step -Number 8 -Name 'Reset to pre-Beat-1 state'
-& "$PSScriptRoot\Reset-ForBeat2.ps1" `
+& "$PSScriptRoot\..\Reset-ForBeat2.ps1" `
     -Server $server `
     -Password $SqlAdminPassword
 if ($LASTEXITCODE -ne 0) {
@@ -352,13 +352,13 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 9 -Name 'Warm AI models'
-& "$PSScriptRoot\Warmup-Ai.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\..\Warmup-Ai.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Warmup-Ai.ps1 exited $LASTEXITCODE"
 }
 
 Write-Step -Number 10 -Name 'Verify required prereqs'
-& "$PSScriptRoot\build\Verify-Build.ps1" `
+& "$PSScriptRoot\Verify-Build.ps1" `
     -ContainerName $ContainerName `
     -SqlPort $SqlPort `
     -SaPassword $SaPassword
@@ -376,7 +376,7 @@ else {
     $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sqladmin;Password=$SqlAdminPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
     Invoke-WithRetry -Name 'Start-LiveSite.ps1' -MaxAttempts 2 -DelaySeconds 5 -Action {
-        & "$PSScriptRoot\Start-LiveSite.ps1"
+        & "$PSScriptRoot\..\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {
             throw "Start-LiveSite.ps1 exited $LASTEXITCODE"
         }

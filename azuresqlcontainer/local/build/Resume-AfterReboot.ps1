@@ -118,22 +118,22 @@ if ($status) {
 
 # 2. Wait for SQL to accept connections.
 Write-Step "2/6 Wait for SQL on localhost,$SqlPort"
-& (Join-Path $PSScriptRoot 'Test-AzureSqlConnection.ps1') -Port $SqlPort -SaPassword $env:SQLAI_SA_PASSWORD -ContainerName $ContainerName
+& (Join-Path $PSScriptRoot '..\Test-AzureSqlConnection.ps1') -Port $SqlPort -SaPassword $env:SQLAI_SA_PASSWORD -ContainerName $ContainerName
 
 # 3. Verify build. Runs BEFORE Warmup so Restart-AiServices can bring
 #    Ollama + Caddy up if they aren't running yet (otherwise Warmup hits
 #    a closed port and silently no-ops).
 Write-Step "3/6 Verify-Build"
-& (Join-Path $PSScriptRoot 'build\Verify-Build.ps1')
+& (Join-Path $PSScriptRoot 'Verify-Build.ps1')
 
 # 4. Warmup AI models (Ollama + Caddy guaranteed running after step 3).
 Write-Step "4/6 Warmup Ollama models"
-& (Join-Path $PSScriptRoot 'Warmup-Ai.ps1') -ContainerName $ContainerName
+& (Join-Path $PSScriptRoot '..\Warmup-Ai.ps1') -ContainerName $ContainerName
 
 # 5. Optional: rewind incident state.
 if (-not $SkipReset) {
     Write-Step "5/6 Reset-ForBeat2 (rewind incident state)"
-    & (Join-Path $PSScriptRoot 'Reset-ForBeat2.ps1') -Server "localhost,$SqlPort" -Password $env:SQLAI_SQLADMIN_PASSWORD
+    & (Join-Path $PSScriptRoot '..\Reset-ForBeat2.ps1') -Server "localhost,$SqlPort" -Password $env:SQLAI_SQLADMIN_PASSWORD
 } else {
     Write-Step "5/6 Reset-ForBeat2 (skipped)"
 }
@@ -141,7 +141,7 @@ if (-not $SkipReset) {
 # 6. Start the live site.
 if (-not $SkipStart) {
     Write-Step "6/6 Start-LiveSite"
-    & (Join-Path $PSScriptRoot 'Start-LiveSite.ps1')
+    & (Join-Path $PSScriptRoot '..\Start-LiveSite.ps1')
 } else {
     Write-Step "6/6 Start-LiveSite (skipped)"
 }

@@ -8,7 +8,23 @@ The two folders that matter:
 - **[local/](local/)** — run the entire demo on a laptop. Single Docker container hosts SQL + Ollama + a Caddy TLS proxy; an Aspire AppHost wires up the Blazor WASM UI and the DAB REST/MCP endpoint.
 - **[azure/](azure/)** — lift the same demo to Azure (Hyperscale + Azure OpenAI + APIM + Container Apps), all driven by Bicep.
 
-Reference docs sit next to this README: **[design.md](design.md)** (locked design spec — schema, beats, contracts), **[demo.md](demo.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
+Reference docs sit next to this README: **[demo.md](demo.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
+
+---
+
+## The scenario & why it matters
+
+**The incident (sev1).** Zava ERP Cloud is a fictional multi-tenant enterprise SaaS. Tenant *Zava Manufacturing* has its payroll batch service go red after deploying build `9114.10212` (last clean rev `9114.10180`) — and payday is tomorrow. The on-call note names `Msg 1205` deadlock spam and wait `LCK_M_X` on `dbo.PayrollBatch (TenantId, RunDate)`: two writers fighting for an X lock, one picked as the deadlock victim every cycle. The corpus seeds deliberate near-match prior incidents plus a matching runbook so hybrid search returns real neighbors. The actor on stage is Zava's own SRE / live-site team; the Blazor app is *their* incident console.
+
+**Enterprise angle** (the threads the narration pulls on):
+- **Multi-tenant** — every hybrid query seeks `TenantId` on a JSON index *first*; isolation lives in the index, not in app code.
+- **RBAC** — DAB projects typed CRUD + named procs only (no generic `run_sql`); the agent's identity is narrow.
+- **Audit** — DAB request logs + SQL Audit make every MCP tool call traceable: *"you can prove what the model did."*
+- **DR / HA** — incidents, runbooks, and embeddings inherit database durability; there's no new data plane to certify.
+- **Sovereign / disconnected** — the Azure SQL container + in-container Ollama prove the same product runs air-gapped on a laptop.
+- **Lift-and-shift** — same HTML, same `dab-config.json`, same procs: website → Static Web Apps / App Service, DAB → Container Apps, DB → Hyperscale, AI → Azure OpenAI.
+
+**Why two `EXTERNAL MODEL` names** (`OllamaMxbai` local, `AoaiTextEmbed3Small` cloud) instead of one shared name: distinct names let both models coexist in one database (no drop/recreate on stage), mirror how customers migrate incrementally, and allow a hybrid setup (cloud chat over a local DB, or vice versa) without renaming. Moving between local and cloud swaps two strings per call site — the `USE MODEL` name and the `sp_invoke_external_rest_endpoint` chat URL — plus the column width (`vector(1024)` → `vector(1536)`). Everything else — the Blazor app, `dab-config.json`, the MCP tools, the agent prompt — is byte-identical.
 
 ---
 

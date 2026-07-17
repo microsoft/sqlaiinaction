@@ -24,7 +24,7 @@ GO
     04a_proc_generate_mitigation.sql      ← MCP tool proc (depends on 02+03)
     05_create_incident.sql                ← Beat 1 INSERT
     06_hybrid_search.sql                  ← Beat 2 (composed plan: vector + JSON)
-    07_log_timeline.sql                   ← Beat 3 (parquet — optional)
+    07_log_timeline.sql                   ← Beat 3 (append-only ledger timeline)
 
   Connection: localhost,1434  /  sa  /  <SA password from env>  /  TrustServerCertificate=Yes
 ============================================================================*/

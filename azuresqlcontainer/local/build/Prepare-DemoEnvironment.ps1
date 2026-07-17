@@ -233,7 +233,7 @@ Write-Host "Container: $ContainerName  SQL: localhost,$SqlPort" -ForegroundColor
 Write-Host "Start LiveSite: $(-not $SkipStart)" -ForegroundColor DarkGray
 
 Invoke-Step -Number 1 -Name 'Build bootstrap (install/detect/provision)' -Action {
-    & "$PSScriptRoot\build\Build.ps1" `
+    & "$PSScriptRoot\Build.ps1" `
         -ContainerName $ContainerName `
         -SqlPort $SqlPort `
         -SaPassword $SaPassword `
@@ -245,7 +245,7 @@ Invoke-Step -Number 1 -Name 'Build bootstrap (install/detect/provision)' -Action
 }
 
 Invoke-Step -Number 2 -Name 'Database reset + pre-stage (drop/recreate + seed)' -Action {
-    & "$PSScriptRoot\build\deploy-prestage.ps1" `
+    & "$PSScriptRoot\deploy-prestage.ps1" `
         -Server "localhost,$SqlPort" `
         -SaPassword $SaPassword `
         -SqlAdminPassword $SqlAdminPassword
@@ -255,7 +255,7 @@ Invoke-Step -Number 2 -Name 'Database reset + pre-stage (drop/recreate + seed)' 
 }
 
 Invoke-Step -Number 3 -Name 'Rewind to pre-Beat-1 state' -Action {
-    & "$PSScriptRoot\Reset-ForBeat2.ps1" `
+    & "$PSScriptRoot\..\Reset-ForBeat2.ps1" `
         -Server "localhost,$SqlPort" `
         -Password $SqlAdminPassword
     if ($LASTEXITCODE -ne 0) {
@@ -264,14 +264,14 @@ Invoke-Step -Number 3 -Name 'Rewind to pre-Beat-1 state' -Action {
 }
 
 Invoke-Step -Number 4 -Name 'Warm AI models' -Action {
-    & "$PSScriptRoot\Warmup-Ai.ps1" -ContainerName $ContainerName
+    & "$PSScriptRoot\..\Warmup-Ai.ps1" -ContainerName $ContainerName
     if ($LASTEXITCODE -ne 0) {
         throw "Warmup-Ai.ps1 exited $LASTEXITCODE"
     }
 }
 
 Invoke-Step -Number 5 -Name 'Verify required prereqs' -Action {
-    & "$PSScriptRoot\build\Verify-Build.ps1" `
+    & "$PSScriptRoot\Verify-Build.ps1" `
         -ContainerName $ContainerName `
         -SqlPort $SqlPort `
         -SaPassword $SaPassword
@@ -289,7 +289,7 @@ if ($SkipStart) {
         $env:SQLAI_SQLADMIN_PASSWORD = $SqlAdminPassword
         $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sqladmin;Password=$SqlAdminPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
-        & "$PSScriptRoot\Start-LiveSite.ps1"
+        & "$PSScriptRoot\..\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {
             throw "Start-LiveSite.ps1 exited $LASTEXITCODE"
         }

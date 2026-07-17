@@ -156,7 +156,7 @@ if ($SkipAi) {
     if ($needsRestart) {
         Write-Warn2 ("Ollama running: {0} | Caddy running: {1}" -f [bool]$ollamaPid, [bool]$caddyPid)
         Write-Warn2 'Calling Restart-AiServices.ps1...'
-        $restart = Join-Path $PSScriptRoot 'Restart-AiServices.ps1'
+        $restart = Join-Path $PSScriptRoot 'container\Restart-AiServices.ps1'
         if (Test-Path $restart) {
             & $restart -ContainerName $ContainerName
             if ($LASTEXITCODE -ne 0) { Write-Fail "Restart-AiServices.ps1 exited $LASTEXITCODE" }

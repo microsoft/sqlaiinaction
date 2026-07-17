@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = 'Continue'
 
 # 1. Kill AppHost (best effort) + dab-* containers via Stop-LiveSite
-$stopScript = Join-Path $PSScriptRoot 'Stop-LiveSite.ps1'
+$stopScript = Join-Path $PSScriptRoot '..\Stop-LiveSite.ps1'
 if (Test-Path $stopScript) {
     Write-Host "[Teardown] Running Stop-LiveSite.ps1" -ForegroundColor Cyan
     & $stopScript

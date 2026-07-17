@@ -424,7 +424,7 @@ if ($exists) {
     Write-Ok "Container '$ContainerName' running (skipping create)."
 } else {
     Write-Warn2 "Container '$ContainerName' missing - calling Start-AzureSqlContainer.ps1 ..."
-    $startScript = Join-Path $PSScriptRoot 'Start-AzureSqlContainer.ps1'
+    $startScript = Join-Path $PSScriptRoot 'container\Start-AzureSqlContainer.ps1'
     if (-not (Test-Path $startScript)) { Write-Fail "Missing $startScript" }
     else {
         & $startScript -ContainerName $ContainerName -Port $SqlPort -SaPassword $SaPassword -Image $SqlImage -Gpu $Gpu
@@ -472,7 +472,7 @@ if ($SkipAi) {
             Write-Warn2 ("Need to (re)prepare AI container - ollama:{0} caddy:{1} mxbai:{2} phi4:{3}" -f `
                 [bool]$ollamaPid, [bool]$caddyPid, $hasEmbed, $hasChat)
         }
-        $prep = Join-Path $PSScriptRoot 'Prepare-AiContainer.ps1'
+        $prep = Join-Path $PSScriptRoot 'container\Prepare-AiContainer.ps1'
         if (-not (Test-Path $prep)) { Write-Fail "Missing $prep" }
         else {
             & $prep -ContainerName $ContainerName
