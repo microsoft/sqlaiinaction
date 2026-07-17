@@ -1,4 +1,4 @@
-# AI Container SKILL Artifacts
+# In-Container AI Setup (Ollama + Caddy)
 
 These scripts install and configure Ollama (embedding model server) and Caddy (TLS reverse proxy) inside the SQL Server 2025 Linux container during the demo bootstrap.
 
@@ -26,7 +26,7 @@ The Build.ps1 bootstrap was failing when copying these scripts into the Docker c
 
 ## Usage
 
-These scripts are called automatically by [Prepare-AiContainer.ps1](../Prepare-AiContainer.ps1) as part of the Build.ps1 bootstrap (Step 11). All scripts run as root inside the running SQL Server container.
+These scripts are called automatically by [Prepare-AiContainer.ps1](Prepare-AiContainer.ps1) as part of the Build.ps1 bootstrap (Step 10). All scripts run as root inside the running SQL Server container.
 
 ## Validation Baseline
 

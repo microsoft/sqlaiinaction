@@ -17,7 +17,7 @@
     How long to wait for SQL to become ready. Default: 120.
 
 .PARAMETER ContainerName
-    Optional. If sqlsim never connects, the script will tail this container's logs.
+    Optional. If sqlcmd never connects, the script will tail this container's logs.
     Default: azsql-zavalivesite.
 
 .EXAMPLE
@@ -37,10 +37,8 @@ if ([string]::IsNullOrEmpty($SaPassword)) {
     throw 'SaPassword required. Pass -SaPassword or set $env:SQLAI_SA_PASSWORD.'
 }
 
-. (Join-Path $PSScriptRoot 'Common.ps1')
-
-$sqlsim = Get-Sqlsim
-Write-Host "sqlsim : $sqlsim"
+$sqlcmd = (Get-Command sqlcmd -ErrorAction Stop).Source
+Write-Host "sqlcmd : $sqlcmd"
 
 $server = "localhost,$Port"
 Write-Host "`n=== Waiting for SQL on $server (timeout ${TimeoutSeconds}s) ===" -ForegroundColor Cyan
@@ -48,7 +46,7 @@ $ready    = $false
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $lastErr  = $null
 while ((Get-Date) -lt $deadline) {
-    $out = Invoke-SqlsimQuery -Query 'SELECT 1' -Server $server -User sa -Password $SaPassword -Quiet 2>&1
+    $out = & $sqlcmd -S $server -d master -U sa -P $SaPassword -C -h -1 -l 5 -Q 'SELECT 1' 2>&1
     if ($LASTEXITCODE -eq 0) { $ready = $true; break }
     $lastErr = $out
     Start-Sleep -Seconds 2
@@ -61,16 +59,16 @@ if (-not $ready) {
             docker logs --tail 80 $ContainerName | Out-Host
         }
     }
-    throw "SQL did not become ready within ${TimeoutSeconds}s. Last sqlsim error:`n$lastErr"
+    throw "SQL did not become ready within ${TimeoutSeconds}s. Last sqlcmd error:`n$lastErr"
 }
 Write-Host "SQL is online." -ForegroundColor Green
 
 Write-Host "`n=== SELECT @@VERSION ===" -ForegroundColor Cyan
-& $sqlsim -S $server -U sa -P $SaPassword -C -Q 'SET NOCOUNT ON; SELECT @@VERSION;'
+& $sqlcmd -S $server -U sa -P $SaPassword -C -I -Q 'SET NOCOUNT ON; SELECT @@VERSION;'
 if ($LASTEXITCODE -ne 0) { throw "Version query failed." }
 
 Write-Host "`n=== Edition / build details ===" -ForegroundColor Cyan
-& $sqlsim -S $server -U sa -P $SaPassword -C -Q @"
+& $sqlcmd -S $server -U sa -P $SaPassword -C -I -Q @"
 SET NOCOUNT ON;
 SELECT
     SERVERPROPERTY('Edition')        AS Edition,

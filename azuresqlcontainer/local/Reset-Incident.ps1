@@ -15,8 +15,6 @@ if ([string]::IsNullOrEmpty($Password)) {
     throw 'Password required. Pass -Password or set $env:SQLAI_SQLADMIN_PASSWORD.'
 }
 
-. (Join-Path $PSScriptRoot 'Common.ps1')
-$sqlsim = Get-Sqlsim
-$sql    = "DELETE FROM dbo.Incident WHERE IncidentId = $IncidentId; SELECT COUNT(*) AS Remaining FROM dbo.Incident WHERE IncidentId = $IncidentId;"
+$sql = "DELETE FROM dbo.Incident WHERE IncidentId = $IncidentId; SELECT COUNT(*) AS Remaining FROM dbo.Incident WHERE IncidentId = $IncidentId;"
 
-& $sqlsim -S $ServerInstance -d $Database -U $User -P $Password -Q $sql -q
+& sqlcmd -S $ServerInstance -d $Database -U $User -P $Password -C -I -Q $sql

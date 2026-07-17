@@ -17,8 +17,6 @@ if ([string]::IsNullOrEmpty($Password)) {
     throw 'Password required. Pass -Password or set $env:SQLAI_SQLADMIN_PASSWORD.'
 }
 
-. (Join-Path $PSScriptRoot 'Common.ps1')
-$sqlsim = Get-Sqlsim
 $script = Join-Path $PSScriptRoot 'sqlscripts\05_create_incident.sql'
 
-& $sqlsim -S $ServerInstance -d $Database -U $User -P $Password -i $script -q
+& sqlcmd -S $ServerInstance -d $Database -U $User -P $Password -C -b -i $script

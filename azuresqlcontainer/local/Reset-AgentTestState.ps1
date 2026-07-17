@@ -69,7 +69,6 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 3) Verify state: incident exists and ProposedMitigation is empty/null.
-. (Join-Path $PSScriptRoot 'Common.ps1')
 $query = @"
 SET NOCOUNT ON;
 SELECT
@@ -85,10 +84,10 @@ WHERE IncidentId = 5012;
 "@
 
 Write-Host "`nVerification (incident 5012):" -ForegroundColor Cyan
-$result = Invoke-SqlsimQuery -Query $query -Server $Server -Database $Database -User $User -Password $passwordText
+$result = & sqlcmd -S $Server -d $Database -U $User -P $passwordText -C -Q $query 2>&1
 $result | Out-Host
 if ($LASTEXITCODE -ne 0) {
-    throw "Verification query failed (sqlsim exit $LASTEXITCODE)."
+    throw "Verification query failed (sqlcmd exit $LASTEXITCODE)."
 }
 
 Write-Host "`nReady for manual agent test in VS Code:" -ForegroundColor Green

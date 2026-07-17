@@ -16,7 +16,7 @@
     Default: azsql-zavalivesite
 
 .PARAMETER SkillFolder
-    Folder containing 03-start-services.sh. Default: $PSScriptRoot\skills\container.
+    Folder containing 03-start-services.sh. Default: $PSScriptRoot.
 
 .EXAMPLE
     .\Restart-AiServices.ps1
@@ -24,14 +24,14 @@
 [CmdletBinding()]
 param(
     [string]$ContainerName = 'azsql-zavalivesite',
-    [string]$SkillFolder   = ''   # defaults to $PSScriptRoot\skills\container if empty
+    [string]$SkillFolder   = ''   # defaults to $PSScriptRoot if empty
 )
 
 $ErrorActionPreference = 'Stop'
 
 # Resolve skill folder default
 if (-not $SkillFolder) {
-    $SkillFolder = Join-Path $PSScriptRoot 'skills\container'
+    $SkillFolder = $PSScriptRoot
 }
 
 function Get-Docker {

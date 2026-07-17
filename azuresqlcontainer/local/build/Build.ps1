@@ -15,7 +15,7 @@
       2. Docker Desktop (winget) + auto-launch the engine and wait.
       3. Node.js LTS (winget OpenJS.NodeJS.LTS).
       4. .NET 10 SDK (winget Microsoft.DotNet.SDK.10).
-      5. sqlsim probe (resolved via Get-Sqlsim - PATH, $env:SQLSIM_PATH, or repo dev path).
+      5. sqlcmd probe (must be on PATH; installed with the SQL Server client tools).
         6. Azure CLI (winget Microsoft.AzureCLI) + interactive `az login`
             if not already signed in. Required only when a pull from an
             *.azurecr.io registry is needed.
@@ -163,9 +163,6 @@ See the SQL and AI for Developers in Action README for the differences between t
 $sqlRegistry = ($SqlImage -split '/', 2)[0]
 $sqlImageIsAcr = $sqlRegistry -like '*.azurecr.io'
 
-# Common helpers (Get-Sqlsim, Invoke-SqlsimQuery, Invoke-SqlsimScript, SET preamble).
-. (Join-Path $PSScriptRoot 'Common.ps1')
-
 if ($Fast -and $Force) {
     throw '-Fast and -Force are mutually exclusive.'
 }
@@ -311,11 +308,11 @@ if (Get-Command dotnet -ErrorAction SilentlyContinue) {
     Write-Fail 'dotnet not on PATH after install. Open a new shell and re-run.'
 }
 
-# --- 5. sqlsim probe ---------------------------------------------------------
-Write-Step '5. sqlsim'
+# --- 5. sqlcmd probe ---------------------------------------------------------
+Write-Step '5. sqlcmd'
 try {
-    $sqlsimPath = Get-Sqlsim
-    Write-Ok "sqlsim: $sqlsimPath"
+    $sqlcmdPath = (Get-Command sqlcmd -ErrorAction Stop).Source
+    Write-Ok "sqlcmd: $sqlcmdPath"
 } catch {
     Write-Fail $_.Exception.Message
 }
@@ -427,7 +424,7 @@ if ($exists) {
     Write-Ok "Container '$ContainerName' running (skipping create)."
 } else {
     Write-Warn2 "Container '$ContainerName' missing - calling Start-AzureSqlContainer.ps1 ..."
-    $startScript = Join-Path $PSScriptRoot 'Start-AzureSqlContainer.ps1'
+    $startScript = Join-Path $PSScriptRoot 'container\Start-AzureSqlContainer.ps1'
     if (-not (Test-Path $startScript)) { Write-Fail "Missing $startScript" }
     else {
         & $startScript -ContainerName $ContainerName -Port $SqlPort -SaPassword $SaPassword -Image $SqlImage -Gpu $Gpu
@@ -441,7 +438,7 @@ if ($script:Failed.Count -eq 0) {
     Write-Info 'Waiting for SQL to respond (up to 90s) ...'
     $deadline = (Get-Date).AddSeconds(90); $ready = $false
     while ((Get-Date) -lt $deadline) {
-        Invoke-SqlsimQuery -Query 'SELECT 1' -Server "localhost,$SqlPort" -User sa -Password $SaPassword -Quiet *>$null
+        & sqlcmd -S "localhost,$SqlPort" -d master -U sa -P $SaPassword -C -h -1 -l 5 -Q 'SELECT 1' *>$null
         if ($LASTEXITCODE -eq 0) { $ready = $true; break }
         Start-Sleep -Seconds 3
     }
@@ -475,7 +472,7 @@ if ($SkipAi) {
             Write-Warn2 ("Need to (re)prepare AI container - ollama:{0} caddy:{1} mxbai:{2} phi4:{3}" -f `
                 [bool]$ollamaPid, [bool]$caddyPid, $hasEmbed, $hasChat)
         }
-        $prep = Join-Path $PSScriptRoot 'Prepare-AiContainer.ps1'
+        $prep = Join-Path $PSScriptRoot 'container\Prepare-AiContainer.ps1'
         if (-not (Test-Path $prep)) { Write-Fail "Missing $prep" }
         else {
             & $prep -ContainerName $ContainerName
@@ -493,11 +490,11 @@ if ($SkipDeploy) {
 } else {
     Write-Step "12. SQL state (zavalivesitedb schema + corpus on localhost,$SqlPort)"
     # Probe: does zavalivesitedb.dbo.IncidentArchive already have ~301 rows?
-    # sqlsim -q -Q with a grep-friendly marker; parse the count from stdout.
+    # sqlcmd -h -1 -Q with a grep-friendly marker; parse the count from stdout.
     $rows = 0
     try {
-        $probeOut = Invoke-SqlsimQuery -Query 'SET NOCOUNT ON; SELECT CONCAT(''ROWCOUNT='', COUNT(*)) FROM dbo.IncidentArchive;' `
-                                       -Server "localhost,$SqlPort" -User sa -Password $SaPassword -Database zavalivesitedb -Quiet 2>$null
+        $probeOut = & sqlcmd -S "localhost,$SqlPort" -d zavalivesitedb -U sa -P $SaPassword `
+                             -C -h -1 -Q 'SET NOCOUNT ON; SELECT CONCAT(''ROWCOUNT='', COUNT(*)) FROM dbo.IncidentArchive;' 2>$null
         if ($LASTEXITCODE -eq 0) {
             $match = ($probeOut | Select-String -Pattern 'ROWCOUNT=(\d+)' | Select-Object -First 1)
             if ($match) { [int]::TryParse($match.Matches[0].Groups[1].Value, [ref]$rows) | Out-Null }
@@ -558,8 +555,8 @@ if ($SkipDotnet) {
     Write-Step '13. dotnet restore + build -- SKIPPED (-SkipDotnet)'
 } else {
     Write-Step '13. dotnet restore + build (warm cache for Start-LiveSite.ps1)'
-    $appHostDir = Join-Path $PSScriptRoot 'dotnet\AppHost'
-    $webProj    = Join-Path $PSScriptRoot 'dotnet\Web\ZavaLiveSite.Web.csproj'
+    $appHostDir = Join-Path $PSScriptRoot '..\dotnet\AppHost'
+    $webProj    = Join-Path $PSScriptRoot '..\dotnet\Web\ZavaLiveSite.Web.csproj'
     if (-not (Test-Path $webProj)) {
         Write-Fail "Web project not found: $webProj"
     } else {
@@ -576,7 +573,7 @@ if ($SkipDotnet) {
     }
     # AppHost is a single-file app launched via `dotnet run apphost.cs` - no csproj.
     # Just ensure aspire workload + .NET 10 dotnet-tools restore is happy.
-    $toolsManifest = Join-Path $PSScriptRoot 'dotnet\dotnet-tools.json'
+    $toolsManifest = Join-Path $PSScriptRoot '..\dotnet\dotnet-tools.json'
     if (Test-Path $toolsManifest) {
         Push-Location (Split-Path $toolsManifest)
         try {

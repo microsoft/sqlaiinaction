@@ -69,8 +69,6 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-. (Join-Path $PSScriptRoot 'Common.ps1')
-
 function Write-Step {
     param([int]$Number, [string]$Name)
     Write-Host "`n=== Step $Number - $Name ===" -ForegroundColor Cyan
@@ -207,7 +205,7 @@ function Wait-SqlReady {
     $lastErr = $null
 
     while ((Get-Date) -lt $deadline) {
-        $out = Invoke-SqlsimQuery -Query 'SELECT 1' -Server $Server -User 'sa' -Password $Password -Quiet 2>&1
+        $out = & sqlcmd -S $Server -d master -U 'sa' -P $Password -C -h -1 -l 5 -Q 'SELECT 1' 2>&1
         if ($LASTEXITCODE -eq 0) {
             Write-Host "SQL is ready on $Server" -ForegroundColor Green
             return
@@ -310,7 +308,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 2 -Name 'Start SQL container'
-& "$PSScriptRoot\Start-AzureSqlContainer.ps1" `
+& "$PSScriptRoot\container\Start-AzureSqlContainer.ps1" `
     -Image $SqlImage `
     -ContainerName $ContainerName `
     -Port $SqlPort `
@@ -323,7 +321,7 @@ Write-Step -Number 3 -Name 'Wait for SQL readiness'
 Wait-SqlReady -Server $server -Password $SaPassword -TimeoutSeconds 180
 
 Write-Step -Number 4 -Name 'Prepare AI services in container'
-& "$PSScriptRoot\Prepare-AiContainer.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\container\Prepare-AiContainer.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Prepare-AiContainer.ps1 exited $LASTEXITCODE"
 }
@@ -346,7 +344,7 @@ Invoke-WithRetry -Name 'deploy-prestage.ps1' -MaxAttempts 3 -DelaySeconds 8 -Act
 }
 
 Write-Step -Number 8 -Name 'Reset to pre-Beat-1 state'
-& "$PSScriptRoot\Reset-ForBeat2.ps1" `
+& "$PSScriptRoot\..\Reset-ForBeat2.ps1" `
     -Server $server `
     -Password $SqlAdminPassword
 if ($LASTEXITCODE -ne 0) {
@@ -354,7 +352,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 9 -Name 'Warm AI models'
-& "$PSScriptRoot\Warmup-Ai.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\..\Warmup-Ai.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Warmup-Ai.ps1 exited $LASTEXITCODE"
 }
@@ -378,7 +376,7 @@ else {
     $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sqladmin;Password=$SqlAdminPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
     Invoke-WithRetry -Name 'Start-LiveSite.ps1' -MaxAttempts 2 -DelaySeconds 5 -Action {
-        & "$PSScriptRoot\Start-LiveSite.ps1"
+        & "$PSScriptRoot\..\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {
             throw "Start-LiveSite.ps1 exited $LASTEXITCODE"
         }

@@ -8,7 +8,23 @@ The two folders that matter:
 - **[local/](local/)** — run the entire demo on a laptop. Single Docker container hosts SQL + Ollama + a Caddy TLS proxy; an Aspire AppHost wires up the Blazor WASM UI and the DAB REST/MCP endpoint.
 - **[azure/](azure/)** — lift the same demo to Azure (Hyperscale + Azure OpenAI + APIM + Container Apps), all driven by Bicep.
 
-Reference docs sit next to this README: **[design.md](design.md)** (locked design spec — schema, beats, contracts), **[demo.md](demo.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
+Reference docs sit next to this README: **[demo.md](demo.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
+
+---
+
+## The scenario & why it matters
+
+**The incident (sev1).** Zava ERP Cloud is a fictional multi-tenant enterprise SaaS. Tenant *Zava Manufacturing* has its payroll batch service go red after deploying build `9114.10212` (last clean rev `9114.10180`) — and payday is tomorrow. The on-call note names `Msg 1205` deadlock spam and wait `LCK_M_X` on `dbo.PayrollBatch (TenantId, RunDate)`: two writers fighting for an X lock, one picked as the deadlock victim every cycle. The corpus seeds deliberate near-match prior incidents plus a matching runbook so hybrid search returns real neighbors. The actor on stage is Zava's own SRE / live-site team; the Blazor app is *their* incident console.
+
+**Enterprise angle** (the threads the narration pulls on):
+- **Multi-tenant** — every hybrid query seeks `TenantId` on a JSON index *first*; isolation lives in the index, not in app code.
+- **RBAC** — DAB projects typed CRUD + named procs only (no generic `run_sql`); the agent's identity is narrow.
+- **Audit** — DAB request logs + SQL Audit make every MCP tool call traceable: *"you can prove what the model did."*
+- **DR / HA** — incidents, runbooks, and embeddings inherit database durability; there's no new data plane to certify.
+- **Sovereign / disconnected** — the Azure SQL container + in-container Ollama prove the same product runs air-gapped on a laptop.
+- **Lift-and-shift** — same HTML, same `dab-config.json`, same procs: website → Static Web Apps / App Service, DAB → Container Apps, DB → Hyperscale, AI → Azure OpenAI.
+
+**Why two `EXTERNAL MODEL` names** (`OllamaMxbai` local, `AoaiTextEmbed3Small` cloud) instead of one shared name: distinct names let both models coexist in one database (no drop/recreate on stage), mirror how customers migrate incrementally, and allow a hybrid setup (cloud chat over a local DB, or vice versa) without renaming. Moving between local and cloud swaps two strings per call site — the `USE MODEL` name and the `sp_invoke_external_rest_endpoint` chat URL — plus the column width (`vector(1024)` → `vector(1536)`). Everything else — the Blazor app, `dab-config.json`, the MCP tools, the agent prompt — is byte-identical.
 
 ---
 
@@ -176,11 +192,10 @@ Scripts are PowerShell unless noted. Run them from `local/`.
 | **On-stage actions** | [`Insert-Incident.ps1`](local/Insert-Incident.ps1) — Beat 1: fire the five-feature INSERT that creates incident 5012. [`Generate-Mitigation.ps1`](local/Generate-Mitigation.ps1) — Beat 4 fallback if you want to run mitigation from the shell instead of from the agent. |
 | **Reset between rehearsals** | [`Reset-ForBeat2.ps1`](local/Reset-ForBeat2.ps1) — rewind to the "just after incident landed" state. [`Reset-AgentTestState.ps1`](local/Reset-AgentTestState.ps1) — one-command reset for manual agent testing (resets state and re-inserts incident 5012). [`Reset-Incident.ps1`](local/Reset-Incident.ps1) — wipe 5012 and re-seed. [`Teardown-LiveSite.ps1`](local/Teardown-LiveSite.ps1) — remove the container entirely. |
 | **Container internals** | [`Start-AzureSqlContainer.ps1`](local/Start-AzureSqlContainer.ps1) — bring up the SQL container (called by `Build.ps1`; runnable on its own). [`Prepare-AiContainer.ps1`](local/Prepare-AiContainer.ps1) — install Ollama + Caddy and pull the embedding/chat models inside the container. [`Restart-AiServices.ps1`](local/Restart-AiServices.ps1) / [`Warmup-Ai.ps1`](local/Warmup-Ai.ps1) — kick the AI side awake before a run. |
-| **Diagnostics** | [`Test-AzureSqlConnection.ps1`](local/Test-AzureSqlConnection.ps1) — round-trip a query through the bundled `sqlsim` client. [`Test-AgentPath.ps1`](local/Test-AgentPath.ps1) — verify the MCP/DAB endpoint the agent hits. [`Test-DomainAllowlist.sql`](local/Test-DomainAllowlist.sql) — confirm `sp_invoke_external_rest_endpoint` will accept the Ollama URL. [`List-CopilotModels.ps1`](local/List-CopilotModels.ps1) — list the chat models VS Code Copilot has available. |
-| **Shared helpers** | [`Common.ps1`](local/Common.ps1) — dot-sourced by other scripts. Owns `Get-Sqlsim` (sqlsim path resolution) and `Invoke-SqlsimScript` (consistent script execution). |
+| **Diagnostics** | [`Test-AzureSqlConnection.ps1`](local/Test-AzureSqlConnection.ps1) — round-trip a query through `sqlcmd`. [`Test-AgentPath.ps1`](local/Test-AgentPath.ps1) — verify the MCP/DAB endpoint the agent hits. [`Test-DomainAllowlist.sql`](local/Test-DomainAllowlist.sql) — confirm `sp_invoke_external_rest_endpoint` will accept the Ollama URL. [`List-CopilotModels.ps1`](local/List-CopilotModels.ps1) — list the chat models VS Code Copilot has available. |
 | **T-SQL deploy order** | [`sqlscripts/`](local/sqlscripts/) — numbered 00→07 in execution order. `00_setup` (DB-level options) → `01_schema` (tables, external model, ledger, `usp_HybridSearch`) → `02*_seed*` (incident + runbook corpus) → `03_vector_indexes` + `03b_runbook_chunks` → `04a_proc_generate_mitigation` + `04b_diagnostic_procs` → `05_create_incident` (Beat 1) → `06_hybrid_search` (Beat 2) → `07_log_timeline` (Beat 3). Files with a leading underscore (`_bootstrap_login`, `_reset_for_beat2`) are interactive/out-of-band helpers called from PowerShell, not part of the linear deploy. |
 | **.NET solution** | [`dotnet/`](local/dotnet/) — `AppHost/` is the Aspire orchestrator (Blazor WASM on :8080, DAB on :8765), `Web/` is the Blazor page. |
-| **Other** | [`utilities/`](local/utilities/) — bundled `sqlsim.exe` (preferred SQL client; sets the right `SET` options automatically and handles `:setvar` substitution, so the deploy scripts run identically to how they would in SSMS). **🆕 First look** — `sqlsim` is a new Microsoft client coming soon publicly; this repo includes a copy so the demo works today. [`web/`](local/web/) — static assets served by the page. |
+| **Other** | [`utilities/`](local/utilities/) — bundled `sqlsim.exe`, still used by the `azure/` cloud scripts pending their conversion. The local demo now runs on `sqlcmd` (SQL Server client tools; `Common.ps1` prepends the required `SET` preamble automatically). [`web/`](local/web/) — static assets served by the page. |
 
 ### `azure/`
 
@@ -287,9 +302,9 @@ These features are available in both Azure SQL preview and SQL Server 2025:
      `ONNX Runtime`. The demo uses `Ollama` locally and `Azure OpenAI`
      in cloud.
 
-6. **`sqlcmd` SET options.** If you replace `sqlsim` with `sqlcmd` for
-   any of the deploy scripts, prepend the standard preamble so JSON
-   indexes don't fail Msg 1934:
+6. **`sqlcmd` SET options.** The deploy scripts run through `sqlcmd`,
+   which defaults several `SET` options OFF. `Common.ps1` prepends the
+   standard preamble automatically so JSON indexes don't fail Msg 1934:
 
    ```sql
    SET QUOTED_IDENTIFIER ON;
@@ -301,8 +316,9 @@ These features are available in both Azure SQL preview and SQL Server 2025:
    SET NUMERIC_ROUNDABORT OFF;
    ```
 
-   `sqlsim` (used by [Build.ps1](local/Build.ps1)) sets these
-   automatically via `Common.ps1::Invoke-SqlsimScript`.
+   Each deploy script carries this preamble at the top (self-contained), and
+   [deploy-prestage.ps1](local/deploy-prestage.ps1) runs them with `sqlcmd -x`
+   so literal `$(...)` tokens in the corpus text aren't treated as variables.
 
 7. **What likely will NOT work as-is on SQL 2025:** any feature still
    exclusive to the Azure SQL preview build at the time of the talk.
@@ -605,7 +621,7 @@ Agent triage protocol that drives step 4:
   `.\Restart-AiServices.ps1` then re-run `Build.ps1`.
 - **`Msg 1934` ("the SET options are incorrect")** on `CREATE JSON INDEX`
   via `sqlcmd` — set `QUOTED_IDENTIFIER ON` / `ANSI_NULLS ON` /
-  `ARITHABORT ON` at the top of the script. `sqlsim` already does this.
+  `ARITHABORT ON` at the top of the script. Each deploy script already carries this SET header.
 - **Seed aborts mid-loop** — handled by the retry wrapper in
   [Build.ps1](local/Build.ps1) step 12 (3 attempts). If it fails 3
   times, verify Ollama is healthy:

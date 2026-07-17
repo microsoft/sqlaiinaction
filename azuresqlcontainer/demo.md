@@ -7,7 +7,7 @@
 >
 > One DAB. Two protocols (REST + MCP). Same row. The website is the **frame**;
 > SQL + the agent are what makes it real. One backup slide held for Q&A.
-> Companion to `design.md`.
+> Companion to `README.md`.
 >
 > Last update: 2026-05-08
 
@@ -22,7 +22,7 @@
 | 4 | DAB → MCP → SKILL-driven agent loop → page lights up | 4:30–6:00 | `04a_proc_generate_mitigation.sql` + `dab-config.json` + Copilot Chat (agent mode, SKILL attached) + browser | (a) Show `usp_GenerateMitigation` first (signature + shape), then `dab-config.json`: REST + MCP from one config; `GenerateMitigation` + the three `dx_*` procs are stored-proc entities. (b) Copilot Chat: select `live-site-sql` agent, type *"Mitigate incident 5012 `@live-site-sql`"* (the `@`-mention forces deterministic skill load — own the choice on stage, see Beat 4(b)). The agent runs the protocol — hybrid_search → dx_index_exists / dx_resource_pressure / dx_deadlock_recent → generate_mitigation (with @DiagnosticsJson) → read back. (c) Alt-tab to browser — AI panel populates with summary, steps, citations, plus a "validated by 3 live diagnostics" badge |
 | 5 | Same page, cloud-hosted backend | 6:00–6:30 | MSSQL ext split + browser | MSSQL ext split: container side (`OllamaMxbai` EXTERNAL MODEL + `sp_invoke` to local `phi4`) vs Hyperscale side (`AoaiTextEmbed3Small` EXTERNAL MODEL + `sp_invoke` to AOAI `gpt-4o-mini`). Open the cloud-hosted site (SWA/App Service) and refresh to show the same incident contract via cloud DAB. Same row. Same page shape. *"In production the page lives in SWA/App Service, DAB in Container Apps — lift-and-shift."* |
 
-Total: 6:30. *(Append-only ledger discussion moved to the architecture talk — see [README.md §6](README.md) and [design.md](design.md). Beat 3 still has the reclaimed 1:30 buffer — spend it on Beat 4 or trim the talk.)*
+Total: 6:30. *(Append-only ledger discussion moved to the architecture talk — see [README.md §6](README.md). Beat 3 still has the reclaimed 1:30 buffer — spend it on Beat 4 or trim the talk.)*
 
 ---
 

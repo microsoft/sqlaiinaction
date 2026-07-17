@@ -10,7 +10,7 @@
 
       1. Docker Desktop engine          (auto-start if installed)
       2. azsql-zavalivesite container         (auto `docker start` if stopped)
-      3. SQL on localhost,14330         (sqlsim SELECT 1)
+      3. SQL on localhost,14330         (sqlcmd SELECT 1)
       4. Ollama + Caddy inside container (restarts via Restart-AiServices.ps1
                                           if either is missing)
       5. Endpoints :8444 (embeddings) + :8445 (chat) reachable from host
@@ -51,8 +51,6 @@ $script:Failed = @()
 if ([string]::IsNullOrEmpty($SaPassword)) {
     throw 'SaPassword required. Pass -SaPassword or set $env:SQLAI_SA_PASSWORD.'
 }
-
-. (Join-Path $PSScriptRoot 'Common.ps1')
 
 function Write-Step  { param($m) Write-Host "`n=== $m ===" -ForegroundColor Cyan }
 function Write-Ok    { param($m) Write-Host "  [ OK ] $m" -ForegroundColor Green }
@@ -127,18 +125,18 @@ if ($script:Failed.Count -gt 0) { Write-Host "`nRequired check failed. Stopping.
 # --- 3. SQL on localhost,14330 ------------------------------------------------
 Write-Step "3. SQL on localhost,$SqlPort"
 try {
-    $sqlsimPath = Get-Sqlsim
+    $sqlcmdPath = (Get-Command sqlcmd -ErrorAction Stop).Source
 } catch {
     Write-Fail $_.Exception.Message
-    $sqlsimPath = $null
+    $sqlcmdPath = $null
 }
-if ($sqlsimPath) {
+if ($sqlcmdPath) {
     $server   = "localhost,$SqlPort"
     $deadline = (Get-Date).AddSeconds(60)
     $ready    = $false
     $lastErr  = $null
     while ((Get-Date) -lt $deadline) {
-        $out = Invoke-SqlsimQuery -Query 'SELECT 1' -Server $server -User sa -Password $SaPassword -Quiet 2>&1
+        $out = & sqlcmd -S $server -d master -U sa -P $SaPassword -C -h -1 -l 5 -Q 'SELECT 1' 2>&1
         if ($LASTEXITCODE -eq 0) { $ready = $true; break }
         $lastErr = $out
         Start-Sleep -Seconds 2
@@ -158,7 +156,7 @@ if ($SkipAi) {
     if ($needsRestart) {
         Write-Warn2 ("Ollama running: {0} | Caddy running: {1}" -f [bool]$ollamaPid, [bool]$caddyPid)
         Write-Warn2 'Calling Restart-AiServices.ps1...'
-        $restart = Join-Path $PSScriptRoot 'Restart-AiServices.ps1'
+        $restart = Join-Path $PSScriptRoot 'container\Restart-AiServices.ps1'
         if (Test-Path $restart) {
             & $restart -ContainerName $ContainerName
             if ($LASTEXITCODE -ne 0) { Write-Fail "Restart-AiServices.ps1 exited $LASTEXITCODE" }

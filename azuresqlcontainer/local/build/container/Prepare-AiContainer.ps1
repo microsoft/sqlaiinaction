@@ -4,10 +4,10 @@
     pull embedding + chat models, trust Caddy CA in SQLPAL.
 
 .DESCRIPTION
-    Idempotent wrapper around the validated baseline in skills\container\.
+    Idempotent wrapper around the validated baseline in this folder (the .sh scripts).
     Run AFTER Start-AzureSqlContainer.ps1, BEFORE deploy-prestage.ps1.
 
-    Steps (per skills/container/README.md):
+    Steps (per README.md in this folder):
       1. Copy install scripts + Caddyfile into container
       2. 01-install-ollama.sh
       3. 02-install-caddy.sh
@@ -23,7 +23,7 @@
     Docker container name. Default: azsql-zavalivesite.
 
 .PARAMETER SkillFolder
-    Folder with the validated install scripts. Default: $PSScriptRoot\skills\container.
+    Folder with the validated install scripts. Default: $PSScriptRoot (the .sh scripts live alongside this one).
 
 .PARAMETER EmbeddingModel
     Ollama embedding model to pull. Default: mxbai-embed-large.
@@ -41,7 +41,7 @@
 [CmdletBinding()]
 param(
     [string]$ContainerName  = 'azsql-zavalivesite',
-    [string]$SkillFolder    = '',  # defaults to $PSScriptRoot\skills\container if empty
+    [string]$SkillFolder    = '',  # defaults to $PSScriptRoot if empty
     [string]$EmbeddingModel = 'mxbai-embed-large',
     [string]$ChatModel      = 'phi4',
     [switch]$SkipRestart
@@ -49,7 +49,7 @@ param(
 
 # Resolve skill folder default
 if (-not $SkillFolder) {
-    $SkillFolder = Join-Path $PSScriptRoot 'skills\container'
+    $SkillFolder = $PSScriptRoot
 }
 
 $ErrorActionPreference = 'Stop'
@@ -75,7 +75,7 @@ if ($LASTEXITCODE -ne 0 -or $state -ne 'true') {
     throw "Container '$ContainerName' is not running. Run .\Start-AzureSqlContainer.ps1 first."
 }
 
-# Required SKILL artifacts.
+# Required install artifacts.
 $artifacts = @(
     '01-install-ollama.sh',
     '02-install-caddy.sh',
@@ -86,7 +86,7 @@ $artifacts = @(
 )
 foreach ($f in $artifacts) {
     $p = Join-Path $SkillFolder $f
-    if (-not (Test-Path $p)) { throw "Missing SKILL artifact: $p" }
+    if (-not (Test-Path $p)) { throw "Missing install artifact: $p" }
 }
 
 function Invoke-InContainer {
@@ -103,9 +103,9 @@ function Copy-IntoContainer {
     if ($LASTEXITCODE -ne 0) { throw "docker cp failed: $Local -> $Remote" }
 }
 
-# ---- Step 1: copy SKILL artifacts into /tmp/ai-prereq/ ----
+# ---- Step 1: copy install artifacts into /tmp/ai-prereq/ ----
 Write-Host ""
-Write-Host "=== Step 1: copy SKILL artifacts into container ===" -ForegroundColor Cyan
+Write-Host "=== Step 1: copy install artifacts into container ===" -ForegroundColor Cyan
 & $docker exec -u root $ContainerName mkdir -p /tmp/ai-prereq /etc/caddy | Out-Null
 foreach ($f in $artifacts) {
     Copy-IntoContainer -Local (Join-Path $SkillFolder $f) -Remote "/tmp/ai-prereq/$f"
