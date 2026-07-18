@@ -23,7 +23,7 @@ param(
 $ErrorActionPreference = 'Continue'
 
 # 1. Kill AppHost (best effort) + dab-* containers via Stop-LiveSite
-$stopScript = Join-Path $PSScriptRoot '..\Stop-LiveSite.ps1'
+$stopScript = Join-Path $PSScriptRoot '..\demo\Stop-LiveSite.ps1'
 if (Test-Path $stopScript) {
     Write-Host "[Teardown] Running Stop-LiveSite.ps1" -ForegroundColor Cyan
     & $stopScript
@@ -40,33 +40,16 @@ else {
     }
 }
 
-# 2. Capture the SQL container image *before* removing the container, in
-#    case -RemoveImage is set.
-$image = $null
-if ($RemoveImage) {
-    $image = docker inspect --format '{{.Config.Image}}' $ContainerName 2>$null
-}
-
-# 3. Remove the SQL container (Ollama + Caddy live inside it)
-$existing = docker ps -a --filter "name=^/$ContainerName$" --format '{{.ID}}'
-if ($existing) {
-    Write-Host "[Teardown] Removing container '$ContainerName' ($existing)" -ForegroundColor Yellow
-    docker rm -f $ContainerName | Out-Null
+# 2. Remove the SQL container (Ollama + Caddy live inside it) via the single
+#    container-removal script, so that logic lives in exactly one place.
+$removeScript = Join-Path $PSScriptRoot 'container\Remove-AzureSqlContainer.ps1'
+if (Test-Path $removeScript) {
+    Write-Host "[Teardown] Running Remove-AzureSqlContainer.ps1" -ForegroundColor Cyan
+    & $removeScript -ContainerName $ContainerName -RemoveImage:$RemoveImage -PruneVolumes:$PruneVolumes
 }
 else {
-    Write-Host "[Teardown] No container named '$ContainerName' to remove" -ForegroundColor DarkGray
-}
-
-# 4. Optional: remove the SQL image
-if ($RemoveImage -and $image) {
-    Write-Host "[Teardown] Removing image '$image'" -ForegroundColor Yellow
-    docker rmi $image 2>$null | Out-Null
-}
-
-# 5. Optional: prune dangling volumes
-if ($PruneVolumes) {
-    Write-Host "[Teardown] Pruning unused docker volumes" -ForegroundColor Yellow
-    docker volume prune -f | Out-Null
+    Write-Host "[Teardown] Remove-AzureSqlContainer.ps1 not found, removing container inline" -ForegroundColor Yellow
+    docker rm -f $ContainerName 2>$null | Out-Null
 }
 
 Write-Host "`n[Teardown] Done. Remaining SQL and AI for Developers in Action-related docker resources:" -ForegroundColor Green

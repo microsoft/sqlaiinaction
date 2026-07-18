@@ -6,7 +6,7 @@
   DESIGN
     True lift-and-shift of the laptop demo: same proc name, same parameters,
     same `Incident.ProposedMitigation` target column as the local proc in
-    `sql/local/sqlscripts/04a_proc_generate_mitigation.sql`. The only thing
+    `local/build/sqlscripts/04a_proc_generate_mitigation.sql`. The only thing
     that changes is the chat URL and credential — local Ollama vs cloud APIM.
 
     Cloud always goes through APIM (Hyperscale → APIM → AOAI). APIM applies:
@@ -18,14 +18,12 @@
     Auth model: SQL MI bearer is injected by sp_invoke; APIM ignores it and
     uses its own MI to authenticate to AOAI. No keys are ever stored.
 
-  sqlcmd variables required (substituted by Prep-Cloud.ps1):
-    ApimHost          — e.g. zava-apim-vzew2f.azure-api.net
-    ChatDeployment    — e.g. gpt-5-4-mini
-    AoaiApiVersion    — e.g. 2024-10-21
+  Runs in ANY client (sqlcmd, SSMS, or the VS Code MSSQL extension) — no
+  SQLCMD mode required. Before running, edit the placeholder in the parameter
+  defaults below:
+    YOUR-APIM.azure-api.net  ->  your APIM gateway host (or swap for your
+                                 Azure OpenAI host to call AOAI directly).
 ============================================================================*/
-:on error exit
-:setvar ChatDeployment "gpt-5-4-mini"
-:setvar AoaiApiVersion "2024-10-21"
 
 /*----------------------------------------------------------------------------
   4) PROC FOR MITIGATION (cloud)
@@ -46,9 +44,9 @@ CREATE PROCEDURE dbo.usp_GenerateMitigation
     @IncidentId      int,
     @DiagnosticsJson nvarchar(max)  = NULL,
     @WhatIf          bit            = 0,
-    @ChatUrl         nvarchar(4000) = N'https://$(ApimHost)/openai/deployments/$(ChatDeployment)/chat/completions?api-version=$(AoaiApiVersion)',
-    @ChatModel       nvarchar(100)  = N'$(ChatDeployment)',
-    @Credential      nvarchar(200)  = N'https://$(ApimHost)'
+    @ChatUrl         nvarchar(4000) = N'https://YOUR-APIM.azure-api.net/openai/deployments/gpt-4o-mini/chat/completions?api-version=2024-10-21',
+    @ChatModel       nvarchar(100)  = N'gpt-4o-mini',
+    @Credential      nvarchar(200)  = N'https://YOUR-APIM.azure-api.net'
 AS
 BEGIN
     SET NOCOUNT ON;

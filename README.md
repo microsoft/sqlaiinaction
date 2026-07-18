@@ -18,7 +18,7 @@ sqlaiinaction/
 │   └── zavahospital/       # Inpatient hospital — SQL Server 2025 + NVIDIA NIM on AKS
 ├── azuresqlcontainer/      # Azure SQL "From Database to Live Site" — container + AI agent in the loop
 │   ├── local/              #   run the whole demo on a laptop (Docker: SQL + Ollama + Caddy, .NET Aspire)
-│   └── azure/              #   lift the same demo to Azure (Hyperscale + Azure OpenAI + APIM + Container Apps)
+│   └── azure/              #   guide (+ reference SQL) for moving the demo to Azure — Hyperscale, Azure OpenAI, optional APIM
 ├── hyperscale/             # Azure SQL Hyperscale — vector search + AI loan scoring at 12M-row scale
 │   ├── schema/             #   ZavaLendingDB schema + loan narratives (build the DB first)
 │   ├── scripts/            #   demo scripts 01–10 (FTS→vector, DiskANN, named-replica search, AI scoring)
@@ -156,7 +156,7 @@ and on your `PATH` (or otherwise available) before running:
 
 | Tool | Used by | Notes |
 |---|---|---|
-| **`sqlsim.exe`** | `sqlserver2025` + `hyperscale` demos | Batch runner for the `.sql` scripts. Resolve it from `PATH` (`Get-Command sqlsim.exe`) or set `$env:SQLSIM_PATH`. The `azuresqlcontainer` demo bundles its own copy under `local/utilities/`. |
+| **`sqlsim.exe`** | `sqlserver2025` + `hyperscale` demos | Batch runner for the `.sql` scripts. Resolve it from `PATH` (`Get-Command sqlsim.exe`) or set `$env:SQLSIM_PATH`. |
 | **Foundry Local** | `zavacliniq` | Windows model host serving `qwen3-embedding-0.6b` and `phi-4`. See the [Foundry Local docs](https://learn.microsoft.com/azure/ai-foundry/foundry-local/). |
 | **Caddy** + helper scripts | `zavacliniq` | HTTPS reverse proxy in front of Foundry Local (ports 8444/8445), plus `import_caddy_cert.ps1`, `start_caddy.ps1`, and `bootstrap_foundrylocal.py`. This proxy/cert setup lives outside this repo. |
 | **Azure CLI + kubectl** | `zavahospital` | Provision AKS and deploy NIM. Deployment scripts are in [sqlserver2025/zavahospital/build/nvidianim/](sqlserver2025/zavahospital/build/nvidianim/). |

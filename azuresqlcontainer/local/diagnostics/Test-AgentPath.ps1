@@ -73,9 +73,9 @@ Write-Host "  [ OK ] MCP server '$McpServer' registered with Copilot CLI" -Foreg
 # --- 1. Optional reset ------------------------------------------------------
 if ($WithReset) {
     Write-Host "[Test-AgentPath] Reset + Insert (-WithReset specified)" -ForegroundColor Cyan
-    & (Join-Path $PSScriptRoot 'Reset-Incident.ps1')
+    & (Join-Path $PSScriptRoot '..\demo\Reset-Incident.ps1')
     if ($LASTEXITCODE -ne 0) { throw "Reset-Incident.ps1 failed (exit $LASTEXITCODE)." }
-    & (Join-Path $PSScriptRoot 'Insert-Incident.ps1')
+    & (Join-Path $PSScriptRoot '..\demo\Insert-Incident.ps1')
     if ($LASTEXITCODE -ne 0) { throw "Insert-Incident.ps1 failed (exit $LASTEXITCODE)." }
 }
 

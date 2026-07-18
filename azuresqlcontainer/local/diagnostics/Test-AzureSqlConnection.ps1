@@ -7,7 +7,7 @@
     Independent of how the container was started.
 
 .PARAMETER Port
-    Host port to connect to. Default: 1433.
+    Host port to connect to. Default: 14330.
 
 .PARAMETER SaPassword
     SA password.
@@ -25,7 +25,7 @@
 #>
 [CmdletBinding()]
 param(
-    [int]$Port = 1433,
+    [int]$Port = 14330,
     [string]$SaPassword = $env:SQLAI_SA_PASSWORD,
     [int]$TimeoutSeconds = 120,
     [string]$ContainerName = 'azsql-zavalivesite'

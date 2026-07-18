@@ -148,20 +148,18 @@ if ([string]::IsNullOrEmpty($SqlAdminPassword)) {
     throw 'SqlAdminPassword required. Pass -SqlAdminPassword or set $env:SQLAI_SQLADMIN_PASSWORD.'
 }
 
-# --- Resolve SQL image: -SqlImage > $env:SQLAI_SQL_IMAGE > error ----------
+# --- Resolve SQL image: -SqlImage > $env:SQLAI_SQL_IMAGE > preview default ---
+# Default is the Azure SQL Database preview container (token login is handled by
+# Start-AzureSqlContainer.ps1 from the onboarding creds file). Docs:
+#   https://microsoft.github.io/azure-sql-database-container/getting-started.html
 if (-not $SqlImage) { $SqlImage = $env:SQLAI_SQL_IMAGE }
-if (-not $SqlImage) {
-    throw @"
-No SQL image specified. Pass -SqlImage or set `$env:SQLAI_SQL_IMAGE.
-Examples:
-  -SqlImage 'mcr.microsoft.com/mssql/server:2025-latest'                                    # public SQL Server 2025
-    -SqlImage '<private-preview-image-from-session-owner>'                                     # private Azure SQL preview (Microsoft only)
-See the SQL and AI for Developers in Action README for the differences between the two.
-"@
-}
+if (-not $SqlImage) { $SqlImage = 'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io/azure-sql/db-dev:latest' }
 
-$sqlRegistry = ($SqlImage -split '/', 2)[0]
-$sqlImageIsAcr = $sqlRegistry -like '*.azurecr.io'
+$sqlRegistry       = ($SqlImage -split '/', 2)[0]
+# The Azure SQL preview registry uses TOKEN auth (docker login), not `az acr login`,
+# so it must NOT trigger the Azure-CLI / az-login step below.
+$isPreviewRegistry = $sqlRegistry -ieq 'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io'
+$sqlImageIsAcr     = ($sqlRegistry -like '*.azurecr.io') -and (-not $isPreviewRegistry)
 
 if ($Fast -and $Force) {
     throw '-Fast and -Force are mutually exclusive.'
@@ -320,8 +318,8 @@ try {
 if ($script:Failed.Count -gt 0) { Write-Host "`nRequired check failed. Stopping." -ForegroundColor Red; exit 1 }
 
 # --- 6. Azure CLI + az login -------------------------------------------------
-$sqlImagePresent = (docker image inspect $SqlImage 2>$null | Out-String).Trim()
-$sqlImageLocal = -not [string]::IsNullOrWhiteSpace($sqlImagePresent)
+docker image inspect $SqlImage *>$null
+$sqlImageLocal = ($LASTEXITCODE -eq 0)
 $needAzForSqlImage = $sqlImageIsAcr -and ($Force -or -not $sqlImageLocal)
 
 Write-Step '6. Azure CLI + az login (only when required for ACR pull)'
@@ -596,7 +594,7 @@ if ($script:Failed.Count -eq 0) {
     Write-Host 'Then:' -ForegroundColor Yellow
     Write-Host '  .\Verify-Build.ps1     # confirm the running stack is healthy (re-run any time after reboot / idle)'
     Write-Host '  .\Start-LiveSite.ps1   # Aspire AppHost: DAB + Blazor WASM'
-    Write-Host '  .\Test-AgentPath.ps1   # full Beat-4 dry run (Copilot CLI + Claude Opus 4.7 + DAB MCP)'
+    Write-Host '  .\diagnostics\Test-AgentPath.ps1   # full Beat-4 dry run (Copilot CLI + Claude Opus 4.7 + DAB MCP)'
     Write-Host ''
     exit 0
 } else {

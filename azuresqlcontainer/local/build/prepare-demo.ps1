@@ -344,7 +344,7 @@ Invoke-WithRetry -Name 'deploy-prestage.ps1' -MaxAttempts 3 -DelaySeconds 8 -Act
 }
 
 Write-Step -Number 8 -Name 'Reset to pre-Beat-1 state'
-& "$PSScriptRoot\..\Reset-ForBeat2.ps1" `
+& "$PSScriptRoot\..\demo\Reset-ForBeat2.ps1" `
     -Server $server `
     -Password $SqlAdminPassword
 if ($LASTEXITCODE -ne 0) {
@@ -352,7 +352,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Step -Number 9 -Name 'Warm AI models'
-& "$PSScriptRoot\..\Warmup-Ai.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\..\demo\Warmup-Ai.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Warmup-Ai.ps1 exited $LASTEXITCODE"
 }
@@ -376,7 +376,7 @@ else {
     $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sqladmin;Password=$SqlAdminPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
     Invoke-WithRetry -Name 'Start-LiveSite.ps1' -MaxAttempts 2 -DelaySeconds 5 -Action {
-        & "$PSScriptRoot\..\Start-LiveSite.ps1"
+        & "$PSScriptRoot\..\demo\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {
             throw "Start-LiveSite.ps1 exited $LASTEXITCODE"
         }
@@ -385,4 +385,4 @@ else {
 
 Write-Host "`nEnvironment prep complete." -ForegroundColor Green
 Write-Host 'Browser: http://localhost:8080' -ForegroundColor DarkGray
-Write-Host 'Optional smoke: .\Test-AgentPath.ps1 -WithReset' -ForegroundColor DarkGray
+Write-Host 'Optional smoke: .\diagnostics\Test-AgentPath.ps1 -WithReset' -ForegroundColor DarkGray

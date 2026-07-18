@@ -5,13 +5,13 @@
 .DESCRIPTION
      1. Verifies docker is installed and resolves the image to pull.
      2. If the image is already present locally, reuses it and skips auth/pull.
-     3. Otherwise, if the image is hosted on an *.azurecr.io registry, performs
-         ACR login via the current `az` token (`az login` required, AcrPull on
-         the registry required). Other registries (e.g. mcr.microsoft.com) need
-         no auth.
+     3. Otherwise authenticates to the registry: the Azure SQL preview registry
+         uses a token `docker login` from a local creds file (-RegistryCredsFile);
+         other *.azurecr.io registries use `az acr login` (AAD); public registries
+         (e.g. mcr.microsoft.com) need no auth.
      4. Pulls the image when not already local.
     4. Removes any existing container named -ContainerName.
-    5. Runs the container detached on -Port (default 1433).
+    5. Runs the container detached on -Port (default 14330).
 
     Use Test-AzureSqlConnection.ps1 separately to validate SQL is up.
 
@@ -19,24 +19,29 @@
     Full image reference. Resolution order:
       1. -Image parameter value if non-empty
       2. $env:SQLAI_SQL_IMAGE if set
-      3. Error out (no built-in default — see notes below)
+      3. Default: the Azure SQL Database preview container
+         'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io/azure-sql/db-dev:latest'
 
-    Examples:
-      -Image 'mcr.microsoft.com/mssql/server:2025-latest'
-            -Image '<private-preview-image-from-session-owner>'
-    Or set $env:SQLAI_SQL_IMAGE once for the session.
+    The preview registry needs a token `docker login` (see -RegistryCredsFile);
+    the sign-in + pull steps and onboarding creds are documented at:
+      https://microsoft.github.io/azure-sql-database-container/getting-started.html
 
-    The original SQL and AI for Developers in Action demo was authored against an Azure SQL preview image
-    hosted in a private Microsoft ACR ('sqlbuilds.azurecr.io'). If you do not
-    have access to that registry, use the public SQL Server 2025 image
-    ('mcr.microsoft.com/mssql/server:2025-latest') — see the SQL and AI for Developers in Action README
-    for the SQL-2025-vs-Azure-SQL-preview notes.
+    To run against the public SQL Server 2025 container instead:
+      -Image 'mcr.microsoft.com/mssql/server:2025-latest'   (public, no auth)
+
+.PARAMETER RegistryCredsFile
+    Path to the token creds file for the Azure SQL preview registry (two lines:
+    "Username: <user>" and "Password: <token>"). Resolution: -RegistryCredsFile >
+    $env:SQLAI_ACR_CREDS_FILE > c:\temp\azuesqldeveloperpreviewcreds.txt. Read at
+    run time, never written into the repo; the password is piped to
+    `docker login --password-stdin`.
 
 .PARAMETER ContainerName
     Docker container name. Default: azsql-zavalivesite.
 
 .PARAMETER Port
-    Host port to bind 1433 to. Default: 1433.
+    Host port to bind the container's SQL (1433) to. Default: 14330
+    (avoids colliding with a local Windows SQL Server on 1433).
 
 .PARAMETER SaPassword
     SA password for the container.
@@ -68,40 +73,85 @@
 param(
     [string]$Image = '',
     [string]$ContainerName = 'azsql-zavalivesite',
-    [int]$Port = 1433,
+    [int]$Port = 14330,
     [string]$SaPassword = $env:SQLAI_SA_PASSWORD,
     [ValidateSet('auto','on','off')]
-    [string]$Gpu = 'auto'
+    [string]$Gpu = 'auto',
+    # Token credentials file for the Azure SQL preview registry (lines
+    # "Username: ..." / "Password: ..."). Never committed to the repo. Override
+    # with -RegistryCredsFile or $env:SQLAI_ACR_CREDS_FILE.
+    [string]$RegistryCredsFile = ''
 )
 
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrEmpty($SaPassword)) {
-    throw 'SaPassword required. Pass -SaPassword or set $env:SQLAI_SA_PASSWORD.'
+    Write-Host "No SA password provided (-SaPassword / `$env:SQLAI_SA_PASSWORD not set)." -ForegroundColor Yellow
+    $secure = Read-Host -AsSecureString 'Enter an SA password for the SQL container (min 8 chars: upper, lower, digit, symbol)'
+    $SaPassword = [System.Net.NetworkCredential]::new('', $secure).Password
+    if ([string]::IsNullOrEmpty($SaPassword)) { throw 'SA password is required.' }
+    # Export to the session so downstream steps (Test-AzureSqlConnection, deploy)
+    # reuse the same password without re-prompting.
+    $env:SQLAI_SA_PASSWORD = $SaPassword
+    Write-Host "SA password captured and exported to `$env:SQLAI_SA_PASSWORD for this session." -ForegroundColor DarkGray
 }
 
-# --- Resolve image (param > env var > error) ---------------------------------
+# --- Resolve the registry creds file (param > env var > default path) --------
+if (-not $RegistryCredsFile) { $RegistryCredsFile = $env:SQLAI_ACR_CREDS_FILE }
+if (-not $RegistryCredsFile) { $RegistryCredsFile = 'c:\temp\azuesqldeveloperpreviewcreds.txt' }
+
+# --- Resolve image (param > env var > Azure SQL preview default) -------------
+# Default is the Azure SQL Database preview container. Sign-in + pull steps and
+# the onboarding token credentials come from the preview docs:
+#   https://microsoft.github.io/azure-sql-database-container/getting-started.html
 if (-not $Image) { $Image = $env:SQLAI_SQL_IMAGE }
-if (-not $Image) {
-    throw @"
-No SQL image specified. Pass -Image or set `$env:SQLAI_SQL_IMAGE.
-Examples:
-  -Image 'mcr.microsoft.com/mssql/server:2025-latest'              # public, no auth
-  -Image 'sqlbuilds.azurecr.io/mssql-p-adhoc/.../developer-edition:<tag>'   # private Microsoft ACR
-See the SQL and AI for Developers in Action README for the differences between the Azure SQL preview
-container and the public SQL Server 2025 container.
-"@
-}
+if (-not $Image) { $Image = 'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io/azure-sql/db-dev:latest' }
 
-# --- Decide whether ACR login is required ------------------------------------
+# --- Decide how to authenticate to the registry -----------------------------
 $registry = ($Image -split '/', 2)[0]
-$needsAcrLogin = $registry -like '*.azurecr.io'
+# The Azure SQL preview registry uses TOKEN auth (docker login -u/-p from the
+# onboarding creds file), NOT AAD `az acr login`.
+$previewRegistry   = 'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io'
+$isPreviewRegistry = $registry -ieq $previewRegistry
+$needsAcrLogin     = ($registry -like '*.azurecr.io') -and (-not $isPreviewRegistry)
 
 function Assert-Command {
     param([string]$Name)
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
         throw "Required command '$Name' not found in PATH."
     }
+}
+
+function Connect-PreviewRegistry {
+    # Token login for the Azure SQL preview ACR. Reads Username/Password from a
+    # local creds file (from the preview onboarding — see the docs URL above) and
+    # pipes the password via --password-stdin so the secret never lands on the
+    # command line, in shell history, or in this repo.
+    param(
+        [Parameter(Mandatory)][string]$Registry,
+        [Parameter(Mandatory)][string]$CredsFile
+    )
+    if (-not (Test-Path -LiteralPath $CredsFile)) {
+        throw @"
+Registry credentials file not found: $CredsFile
+Create it with two lines (from the Azure SQL preview onboarding):
+  Username: <token username>
+  Password: <token password>
+Docs: https://microsoft.github.io/azure-sql-database-container/getting-started.html
+Override the path with -RegistryCredsFile or `$env:SQLAI_ACR_CREDS_FILE.
+"@
+    }
+    $u = $null; $p = $null
+    foreach ($line in Get-Content -LiteralPath $CredsFile) {
+        if     ($line -match '^\s*Username\s*[:=]\s*(.+?)\s*$') { $u = $Matches[1] }
+        elseif ($line -match '^\s*Password\s*[:=]\s*(.+?)\s*$') { $p = $Matches[1] }
+    }
+    if ([string]::IsNullOrWhiteSpace($u) -or [string]::IsNullOrWhiteSpace($p)) {
+        throw "Could not parse 'Username'/'Password' lines from $CredsFile."
+    }
+    # --password-stdin: the secret is piped in, never passed as an argument.
+    $p | docker login $Registry -u $u --password-stdin | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "docker login failed for $Registry (check the creds file)." }
 }
 
 function Initialize-Docker {
@@ -150,14 +200,18 @@ Write-Host "=== Pre-flight checks ===" -ForegroundColor Cyan
 Initialize-Docker
 Write-Host "docker : $((docker --version))"
 
-$localImagePresent = (docker image inspect $Image 2>$null | Out-String).Trim()
-$useLocalImage = -not [string]::IsNullOrWhiteSpace($localImagePresent)
+docker image inspect $Image *>$null
+$useLocalImage = ($LASTEXITCODE -eq 0)
 
 if ($useLocalImage) {
     Write-Host "Image already exists locally; skipping registry login and pull." -ForegroundColor Green
 }
 
-if (-not $useLocalImage -and $needsAcrLogin) {
+if (-not $useLocalImage -and $isPreviewRegistry) {
+    Write-Host "`n=== Registry login (Azure SQL preview) ===" -ForegroundColor Cyan
+    Write-Host "Registry: $registry (token login from $RegistryCredsFile)" -ForegroundColor DarkGray
+    Connect-PreviewRegistry -Registry $registry -CredsFile $RegistryCredsFile
+} elseif (-not $useLocalImage -and $needsAcrLogin) {
     Assert-Command az
     Write-Host "az     : $((az version --output tsv --query '\"azure-cli\"' 2>$null))"
 
@@ -271,6 +325,6 @@ if ($gpuFellBack) {
     Write-Host "NOTE: container is up but Ollama is on CPU. Fix the GPU prereqs and re-run with -Gpu on before stage." -ForegroundColor Yellow
 }
 
-Write-Host "`nContainer '$ContainerName' started on localhost,$Port (sa / $SaPassword)." -ForegroundColor Green
-Write-Host "Next: .\Test-AzureSqlConnection.ps1 -Port $Port -SaPassword $SaPassword"
+Write-Host "`nContainer '$ContainerName' started on localhost,$Port (user: sa)." -ForegroundColor Green
+Write-Host "Next: .\diagnostics\Test-AzureSqlConnection.ps1 -Port $Port   (reads `$env:SQLAI_SA_PASSWORD)"
 Write-Host "Stop: docker rm -f $ContainerName"

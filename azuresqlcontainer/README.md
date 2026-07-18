@@ -6,7 +6,7 @@ grounds an incident-triage agent. One container. One web page. One AI agent.
 The two folders that matter:
 
 - **[local/](local/)** — run the entire demo on a laptop. Single Docker container hosts SQL + Ollama + a Caddy TLS proxy; an Aspire AppHost wires up the Blazor WASM UI and the DAB REST/MCP endpoint.
-- **[azure/](azure/)** — lift the same demo to Azure (Hyperscale + Azure OpenAI + APIM + Container Apps), all driven by Bicep.
+- **[azure/](azure/)** — a step-by-step guide (plus reference SQL) for moving the same demo to Azure: Hyperscale for the DB, Azure OpenAI for embeddings + chat, optional APIM gateway.
 
 Reference docs sit next to this README: **[demo.md](demo.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
 
@@ -34,7 +34,7 @@ This demo isn't a Blazor app that happens to call a database — it's a tour of 
 
 ### 1. One `INSERT` exercises **five** new T-SQL features at once
 
-The on-stage "incident lands" moment ([local/sqlscripts/05_create_incident.sql](local/sqlscripts/05_create_incident.sql)) is a single `INSERT` that does:
+The on-stage "incident lands" moment ([local/demo/sqlscripts/05_create_incident.sql](local/demo/sqlscripts/05_create_incident.sql)) is a single `INSERT` that does:
 
 ```sql
 INSERT dbo.Incident (..., AlertPayload, Tags, Embedding)
@@ -56,7 +56,7 @@ Five SQL Server 2025 / Azure SQL features in one statement: native `json` type, 
 
 ### 2. `CREATE EXTERNAL MODEL` binds the database to an embedding model
 
-[local/sqlscripts/01_schema.sql](local/sqlscripts/01_schema.sql) — one DDL statement points the database at the model that `AI_GENERATE_EMBEDDINGS` resolves:
+[local/build/sqlscripts/01_schema.sql](local/build/sqlscripts/01_schema.sql) — one DDL statement points the database at the model that `AI_GENERATE_EMBEDDINGS` resolves:
 
 ```sql
 CREATE EXTERNAL MODEL OllamaMxbai
@@ -72,14 +72,14 @@ In cloud (Azure SQL Hyperscale), the same DDL points at Azure OpenAI `text-embed
 
 ### 3. Hybrid search: **one statement, two specialized access paths**
 
-[local/sqlscripts/01_schema.sql](local/sqlscripts/01_schema.sql) `usp_HybridSearch` is the centerpiece. One stored procedure call returns ranked incidents *and* runbooks, with the optimizer composing two completely different index paths:
+[local/build/sqlscripts/01_schema.sql](local/build/sqlscripts/01_schema.sql) `usp_HybridSearch` is the centerpiece. One stored procedure call returns ranked incidents *and* runbooks, with the optimizer composing two completely different index paths:
 
 | Side | Index used | Why |
 |---|---|---|
 | `IncidentArchive` (~150k rows, weakly tagged) | **DiskANN Vector Index Seek** via `VECTOR_SEARCH(... METRIC = 'cosine')` with `TOP (@k)` | Approximate nearest neighbor over a large corpus; structured filters (`TenantId`, `errorCode`) run as residual predicates on the bookmark side. |
 | `Runbook` (~20 docs / ~6k chunks, well tagged) | **JSON Index Seek** on `Tags ($.service)`, then exact `vector_distance('cosine', ...)` over the chunks | Structured filter narrows the candidate set to a few dozen rows — DiskANN isn't worth it on that size. |
 
-Both halves merge in a single result set ordered by cosine distance. The proc body is in [local/sqlscripts/01_schema.sql](local/sqlscripts/01_schema.sql); the demo invocation is [local/sqlscripts/06_hybrid_search.sql](local/sqlscripts/06_hybrid_search.sql).
+Both halves merge in a single result set ordered by cosine distance. The proc body is in [local/build/sqlscripts/01_schema.sql](local/build/sqlscripts/01_schema.sql); the demo invocation is [local/demo/sqlscripts/06_hybrid_search.sql](local/demo/sqlscripts/06_hybrid_search.sql).
 
 ```sql
 -- DiskANN side
@@ -102,7 +102,7 @@ ORDER  BY distance;
 
 ### 4. `CREATE JSON INDEX` + `CREATE VECTOR INDEX` side by side
 
-[local/sqlscripts/01_schema.sql](local/sqlscripts/01_schema.sql) and [local/sqlscripts/03_vector_indexes.sql](local/sqlscripts/03_vector_indexes.sql):
+[local/build/sqlscripts/01_schema.sql](local/build/sqlscripts/01_schema.sql) and [local/build/sqlscripts/03_vector_indexes.sql](local/build/sqlscripts/03_vector_indexes.sql):
 
 ```sql
 CREATE JSON INDEX ix_runbook_tags
@@ -118,7 +118,7 @@ Two brand-new index types, both first-class in T-SQL DDL, both used in the same 
 
 ### 5. `sp_invoke_external_rest_endpoint` calls the chat model from T-SQL
 
-`MODEL_TYPE = EMBEDDINGS` is the only value `CREATE EXTERNAL MODEL` accepts today, so chat completions go through `sp_invoke_external_rest_endpoint` — and the demo does the entire RAG flow from inside [local/sqlscripts/04a_proc_generate_mitigation.sql](local/sqlscripts/04a_proc_generate_mitigation.sql):
+`MODEL_TYPE = EMBEDDINGS` is the only value `CREATE EXTERNAL MODEL` accepts today, so chat completions go through `sp_invoke_external_rest_endpoint` — and the demo does the entire RAG flow from inside [local/build/sqlscripts/04a_proc_generate_mitigation.sql](local/build/sqlscripts/04a_proc_generate_mitigation.sql):
 
 ```sql
 DECLARE @body nvarchar(max) = (
@@ -149,11 +149,11 @@ UPDATE dbo.Incident
 
 ### 6. Append-only ledger as the audit trail
 
-`dbo.AppLog` is declared `WITH (LEDGER = ON (APPEND_ONLY = ON))` in [local/sqlscripts/01_schema.sql](local/sqlscripts/01_schema.sql). Every time the agent writes a mitigation, [local/sqlscripts/04a_proc_generate_mitigation.sql](local/sqlscripts/04a_proc_generate_mitigation.sql) appends a row — cryptographically chained, impossible to update or backdate. Beat 3 closes the loop by `SELECT`ing the agent's action straight out of the ledger.
+`dbo.AppLog` is declared `WITH (LEDGER = ON (APPEND_ONLY = ON))` in [local/build/sqlscripts/01_schema.sql](local/build/sqlscripts/01_schema.sql). Every time the agent writes a mitigation, [local/build/sqlscripts/04a_proc_generate_mitigation.sql](local/build/sqlscripts/04a_proc_generate_mitigation.sql) appends a row — cryptographically chained, impossible to update or backdate. Beat 3 closes the loop by `SELECT`ing the agent's action straight out of the ledger.
 
 ### 7. Azure SQL cloud defaults, applied to the box engine
 
-[local/sqlscripts/00_setup.sql](local/sqlscripts/00_setup.sql) flips on the modern engine defaults so the local container behaves like Azure SQL Database:
+[local/build/sqlscripts/00_setup.sql](local/build/sqlscripts/00_setup.sql) flips on the modern engine defaults so the local container behaves like Azure SQL Database:
 
 ```sql
 ALTER DATABASE zavalivesitedb SET ACCELERATED_DATABASE_RECOVERY = ON;
@@ -166,16 +166,16 @@ ADR → RCSI → Optimized Locking in that order (OL has the other two as prereq
 
 ### 8. Diagnostic procs designed for MCP
 
-Three procs in [local/sqlscripts/04b_diagnostic_procs.sql](local/sqlscripts/04b_diagnostic_procs.sql) — `usp_DxIndexExists`, `usp_DxResourcePressure`, `usp_DxDeadlockRecent` — each returns **one row** whose first column is `finding` (kebab-case verdict: `index_present`, `index_missing`, `pressure_high`, `no_deadlock_history`, …) plus evidence columns from DMVs (`sys.indexes`, `sys.dm_os_wait_stats`, the system deadlock XEvent ring buffer). That shape is what makes them usable as MCP tools — DAB exposes them as `dx_index_exists` / `dx_resource_pressure` / `dx_deadlock_recent`, and the agent reads `finding` to branch its plan.
+Three procs in [local/build/sqlscripts/04b_diagnostic_procs.sql](local/build/sqlscripts/04b_diagnostic_procs.sql) — `usp_DxIndexExists`, `usp_DxResourcePressure`, `usp_DxDeadlockRecent` — each returns **one row** whose first column is `finding` (kebab-case verdict: `index_present`, `index_missing`, `pressure_high`, `no_deadlock_history`, …) plus evidence columns from DMVs (`sys.indexes`, `sys.dm_os_wait_stats`, the system deadlock XEvent ring buffer). That shape is what makes them usable as MCP tools — DAB exposes them as `dx_index_exists` / `dx_resource_pressure` / `dx_deadlock_recent`, and the agent reads `finding` to branch its plan.
 
 ### Cheat sheet — which feature lights up on which beat
 
 | Beat | Headline T-SQL features | Script |
 |---|---|---|
-| **1** Incident lands | `json`, `JSON_VALUE`, `REGEXP_MATCHES`, `FOR JSON PATH`, `AI_GENERATE_EMBEDDINGS`, `vector(1024)` | [05_create_incident.sql](local/sqlscripts/05_create_incident.sql) |
-| **2** Hybrid search | `VECTOR_SEARCH` + DiskANN, `vector_distance`, `CREATE JSON INDEX`, JSON Index Seek, `CREATE EXTERNAL MODEL` | [01_schema.sql `usp_HybridSearch`](local/sqlscripts/01_schema.sql), [03_vector_indexes.sql](local/sqlscripts/03_vector_indexes.sql), [06_hybrid_search.sql](local/sqlscripts/06_hybrid_search.sql) |
-| **3** Timeline | `LEDGER = ON (APPEND_ONLY = ON)`, `sys.database_ledger_*` | [01_schema.sql `AppLog`](local/sqlscripts/01_schema.sql), [07_log_timeline.sql](local/sqlscripts/07_log_timeline.sql) |
-| **4** Agent triages + mitigates | `sp_invoke_external_rest_endpoint`, `JSON_OBJECT`, `JSON_ARRAY`, `ISJSON`, writeback to `json`, `sys.dm_*` DMVs in `usp_Dx*` | [04a_proc_generate_mitigation.sql](local/sqlscripts/04a_proc_generate_mitigation.sql), [04b_diagnostic_procs.sql](local/sqlscripts/04b_diagnostic_procs.sql) |
+| **1** Incident lands | `json`, `JSON_VALUE`, `REGEXP_MATCHES`, `FOR JSON PATH`, `AI_GENERATE_EMBEDDINGS`, `vector(1024)` | [05_create_incident.sql](local/demo/sqlscripts/05_create_incident.sql) |
+| **2** Hybrid search | `VECTOR_SEARCH` + DiskANN, `vector_distance`, `CREATE JSON INDEX`, JSON Index Seek, `CREATE EXTERNAL MODEL` | [01_schema.sql `usp_HybridSearch`](local/build/sqlscripts/01_schema.sql), [03_vector_indexes.sql](local/build/sqlscripts/03_vector_indexes.sql), [06_hybrid_search.sql](local/demo/sqlscripts/06_hybrid_search.sql) |
+| **3** Timeline | `LEDGER = ON (APPEND_ONLY = ON)`, `sys.database_ledger_*` | [01_schema.sql `AppLog`](local/build/sqlscripts/01_schema.sql), [07_log_timeline.sql](local/demo/sqlscripts/07_log_timeline.sql) |
+| **4** Agent triages + mitigates | `sp_invoke_external_rest_endpoint`, `JSON_OBJECT`, `JSON_ARRAY`, `ISJSON`, writeback to `json`, `sys.dm_*` DMVs in `usp_Dx*` | [04a_proc_generate_mitigation.sql](local/build/sqlscripts/04a_proc_generate_mitigation.sql), [04b_diagnostic_procs.sql](local/build/sqlscripts/04b_diagnostic_procs.sql) |
 
 ---
 
@@ -183,28 +183,48 @@ Three procs in [local/sqlscripts/04b_diagnostic_procs.sql](local/sqlscripts/04b_
 
 ### `local/`
 
-Scripts are PowerShell unless noted. Run them from `local/`.
+Organized into **`build/`** (stand it up once), **`demo/`** (drive it on stage), the shared **`dotnet/`** app, and root-level diagnostics. Scripts are PowerShell unless noted.
+
+#### `build/` — stand up the demo
 
 | Purpose | Scripts |
 |---|---|
-| **Bootstrap (run once)** | [`Build.ps1`](local/Build.ps1) — one-shot 13-step setup: build the SQL+AI container image, start it, deploy schema/corpus/embeddings, build the .NET solution. [`Verify-Build.ps1`](local/Verify-Build.ps1) — post-build smoke checks. |
-| **Demo lifecycle** | [`Prepare-DemoEnvironment.ps1`](local/Prepare-DemoEnvironment.ps1) — single-command prep for both fresh and existing machines (build/provision, reset DB state, warm AI, verify health, then optionally start the app). [`Start-LiveSite.ps1`](local/Start-LiveSite.ps1) / [`Stop-LiveSite.ps1`](local/Stop-LiveSite.ps1) — start/stop the Aspire AppHost (Blazor WASM + DAB). [`Open-LiveSite.ps1`](local/Open-LiveSite.ps1) — open the browser to the running page. |
-| **On-stage actions** | [`Insert-Incident.ps1`](local/Insert-Incident.ps1) — Beat 1: fire the five-feature INSERT that creates incident 5012. [`Generate-Mitigation.ps1`](local/Generate-Mitigation.ps1) — Beat 4 fallback if you want to run mitigation from the shell instead of from the agent. |
-| **Reset between rehearsals** | [`Reset-ForBeat2.ps1`](local/Reset-ForBeat2.ps1) — rewind to the "just after incident landed" state. [`Reset-AgentTestState.ps1`](local/Reset-AgentTestState.ps1) — one-command reset for manual agent testing (resets state and re-inserts incident 5012). [`Reset-Incident.ps1`](local/Reset-Incident.ps1) — wipe 5012 and re-seed. [`Teardown-LiveSite.ps1`](local/Teardown-LiveSite.ps1) — remove the container entirely. |
-| **Container internals** | [`Start-AzureSqlContainer.ps1`](local/Start-AzureSqlContainer.ps1) — bring up the SQL container (called by `Build.ps1`; runnable on its own). [`Prepare-AiContainer.ps1`](local/Prepare-AiContainer.ps1) — install Ollama + Caddy and pull the embedding/chat models inside the container. [`Restart-AiServices.ps1`](local/Restart-AiServices.ps1) / [`Warmup-Ai.ps1`](local/Warmup-Ai.ps1) — kick the AI side awake before a run. |
-| **Diagnostics** | [`Test-AzureSqlConnection.ps1`](local/Test-AzureSqlConnection.ps1) — round-trip a query through `sqlcmd`. [`Test-AgentPath.ps1`](local/Test-AgentPath.ps1) — verify the MCP/DAB endpoint the agent hits. [`Test-DomainAllowlist.sql`](local/Test-DomainAllowlist.sql) — confirm `sp_invoke_external_rest_endpoint` will accept the Ollama URL. [`List-CopilotModels.ps1`](local/List-CopilotModels.ps1) — list the chat models VS Code Copilot has available. |
-| **T-SQL deploy order** | [`sqlscripts/`](local/sqlscripts/) — numbered 00→07 in execution order. `00_setup` (DB-level options) → `01_schema` (tables, external model, ledger, `usp_HybridSearch`) → `02*_seed*` (incident + runbook corpus) → `03_vector_indexes` + `03b_runbook_chunks` → `04a_proc_generate_mitigation` + `04b_diagnostic_procs` → `05_create_incident` (Beat 1) → `06_hybrid_search` (Beat 2) → `07_log_timeline` (Beat 3). Files with a leading underscore (`_bootstrap_login`, `_reset_for_beat2`) are interactive/out-of-band helpers called from PowerShell, not part of the linear deploy. |
-| **.NET solution** | [`dotnet/`](local/dotnet/) — `AppHost/` is the Aspire orchestrator (Blazor WASM on :8080, DAB on :8765), `Web/` is the Blazor page. |
-| **Other** | [`utilities/`](local/utilities/) — bundled `sqlsim.exe`, still used by the `azure/` cloud scripts pending their conversion. The local demo now runs on `sqlcmd` (SQL Server client tools; `Common.ps1` prepends the required `SET` preamble automatically). [`web/`](local/web/) — static assets served by the page. |
+| **Bootstrap (run once)** | [`Build.ps1`](local/build/Build.ps1) — one-shot 12-step setup: install the toolchain, start the SQL+AI container, deploy schema/corpus/embeddings, build the .NET solution. [`Verify-Build.ps1`](local/build/Verify-Build.ps1) — post-build smoke checks. [`deploy-prestage.ps1`](local/build/deploy-prestage.ps1) — sa bootstrap + deploy the `sqlscripts/` set. |
+| **Demo-day prep** | [`Prepare-DemoEnvironment.ps1`](local/build/Prepare-DemoEnvironment.ps1) — single-command prep (build/provision, reset DB state, warm AI, verify, then optionally start the app). [`prepare-demo.ps1`](local/build/prepare-demo.ps1) — reboot-to-demo flow with explicit readiness gates. [`Resume-AfterReboot.ps1`](local/build/Resume-AfterReboot.ps1) — non-destructive bring-back after a host reboot. [`Teardown-LiveSite.ps1`](local/build/Teardown-LiveSite.ps1) — remove the container entirely. |
+| **Container + AI tier** | [`container/`](local/build/container/) — everything that stands up the SQL container and the in-container AI tier: [`Start-AzureSqlContainer.ps1`](local/build/container/Start-AzureSqlContainer.ps1) (bring up SQL), [`Prepare-AiContainer.ps1`](local/build/container/Prepare-AiContainer.ps1) (install Ollama + Caddy, pull models), [`Restart-AiServices.ps1`](local/build/container/Restart-AiServices.ps1) (re-start the AI daemons), plus the `.sh` install scripts + `Caddyfile` they run inside the container. |
+| **Deploy SQL** | [`sqlscripts/`](local/build/sqlscripts/) — the deploy set, run by `deploy-prestage.ps1`: `_bootstrap_login` → `00_setup` (DB-level options) → `01_schema` (tables, JSON indexes, external model, ledger, `usp_HybridSearch`) → `02_seed_corpus` + `02c_scale_corpus_multitenant` → `03_vector_indexes` + `03b_runbook_chunks` → `04a_proc_generate_mitigation` + `04b_diagnostic_procs`. (`01a_tables` / `01b_external_model` are split-by-concern reference copies of `01_schema`.) Each script carries its own `SET` preamble so it runs identically in sqlcmd, SSMS, and the MSSQL extension. |
 
-### `azure/`
+#### `demo/` — drive it on stage
+
+| Purpose | Scripts |
+|---|---|
+| **App lifecycle** | [`Start-LiveSite.ps1`](local/demo/Start-LiveSite.ps1) / [`Stop-LiveSite.ps1`](local/demo/Stop-LiveSite.ps1) — start/stop the Aspire AppHost (Blazor WASM + DAB). [`Open-LiveSite.ps1`](local/demo/Open-LiveSite.ps1) — open the browser to the running page. |
+| **On-stage actions** | [`Insert-Incident.ps1`](local/demo/Insert-Incident.ps1) — Beat 1: fire the five-feature INSERT that creates incident 5012. [`Generate-Mitigation.ps1`](local/demo/Generate-Mitigation.ps1) — Beat 4 fallback if you want mitigation from the shell instead of from the agent. |
+| **Reset / warm between rehearsals** | [`Reset-ForBeat2.ps1`](local/demo/Reset-ForBeat2.ps1) — rewind to the "just after incident landed" state. [`Reset-AgentTestState.ps1`](local/demo/Reset-AgentTestState.ps1) — one-command reset + re-insert 5012 for manual agent testing. [`Reset-Incident.ps1`](local/demo/Reset-Incident.ps1) — wipe 5012 and re-seed. [`Warmup-Ai.ps1`](local/demo/Warmup-Ai.ps1) — warm the models so they stay resident. |
+| **Beat scripts** | [`sqlscripts/`](local/demo/sqlscripts/) — the on-stage T-SQL: `05_create_incident` (Beat 1) → `06_hybrid_search` (Beat 2) → `07_log_timeline` (Beat 3), plus `01c_proc_hybrid_search` (the teaching view of the proc opened in Beat 3) and `_reset_for_beat2` (rewind helper). |
+
+#### Shared
 
 | Purpose | Files |
 |---|---|
-| **Data tier (Beats 1–4 minimum)** | [`Prep-Cloud.ps1`](azure/Prep-Cloud.ps1) — deploy Hyperscale + Azure OpenAI + APIM via [`bicep/main.bicep`](azure/bicep/main.bicep), then apply [`sqlscripts/`](azure/sqlscripts/) (cloud variant of the local deploy — Azure OpenAI as the external model, APIM as the proxy). [`bicep/params.json`](azure/bicep/params.json) holds non-secret parameter slots; the secret/PII values (APIM publisher email, SQL AAD admin UPN + object id) are read from `SQLAI_PUBLISHER_EMAIL`, `SQLAI_SQL_AAD_ADMIN_LOGIN`, `SQLAI_SQL_AAD_ADMIN_OBJECT_ID` env vars at deploy time. |
-| **App tier (optional)** | [`Prep-Cloud-Hosting.ps1`](azure/Prep-Cloud-Hosting.ps1) — adds Container Apps hosting for the Blazor + DAB layer via [`bicep/hosting.bicep`](azure/bicep/hosting.bicep). [`README-HOSTING.md`](azure/README-HOSTING.md) — what this layer does and why it's separate. [`hosting/`](azure/hosting/) — DAB Dockerfile, cloud DAB config, MCP server descriptor, and SQL grant for the managed identity. |
-| **APIM policy** | [`apim-policies/aoai-api.xml`](azure/apim-policies/aoai-api.xml) — the inbound policy that fronts Azure OpenAI (auth, rate limit, model routing). |
-| **Reset / teardown** | [`Reset-Stack.ps1`](azure/Reset-Stack.ps1) — rewind cloud state for another rehearsal. [`Cleanup-Cloud.ps1`](azure/Cleanup-Cloud.ps1) — delete data-tier resources. [`Teardown-Cloud-Hosting.ps1`](azure/Teardown-Cloud-Hosting.ps1) — delete app-tier resources. |
+| **.NET solution** | [`dotnet/`](local/dotnet/) — `AppHost/` is the Aspire orchestrator (Blazor WASM on :8080, DAB on :8765), `Web/` is the Blazor page. Built by `build/Build.ps1`, run by `demo/Start-LiveSite.ps1`. |
+| **Diagnostics** | [`Test-AzureSqlConnection.ps1`](local/diagnostics/Test-AzureSqlConnection.ps1) — round-trip a query through `sqlcmd`. [`Test-AgentPath.ps1`](local/diagnostics/Test-AgentPath.ps1) — verify the MCP/DAB endpoint the agent hits. [`Test-DomainAllowlist.sql`](local/diagnostics/Test-DomainAllowlist.sql) — confirm `sp_invoke_external_rest_endpoint` will accept the Ollama URL. [`List-CopilotModels.ps1`](local/diagnostics/List-CopilotModels.ps1) — list the chat models VS Code Copilot has available. |
+| **Other** | [`resources/web/`](local/resources/web/) — a standalone static HTML mockup of the console (not wired into the running app). |
+
+### `azure/`
+
+Not a deploy suite — a **guide**. [`azure/README.md`](azure/README.md) walks
+through moving the demo to Azure (Hyperscale for the DB, Azure OpenAI for
+embeddings + chat, optional APIM gateway), with both architecture diagrams and
+the local↔cloud comparison the demo's Beat 5 shows.
+
+| File | What it is |
+|---|---|
+| [`README.md`](azure/README.md) | The move-to-Azure guide: architecture, step-by-step, and the `EXTERNAL MODEL` / `sp_invoke_external_rest_endpoint` comparison. |
+| [`sqlscripts/03_external_model.sql`](azure/sqlscripts/03_external_model.sql) | Cloud `CREATE EXTERNAL MODEL` (`AoaiTextEmbed3Small`) + managed-identity `DATABASE SCOPED CREDENTIAL`. |
+| [`sqlscripts/04a_proc_generate_mitigation.sql`](azure/sqlscripts/04a_proc_generate_mitigation.sql) | Cloud `usp_GenerateMitigation` — `sp_invoke_external_rest_endpoint` against Azure OpenAI (direct or via APIM). |
+
+Both scripts use editable placeholders and run in any client — no SQLCMD mode.
 
 The custom Copilot Chat agent (`live-site-sql`) lives in `../.github/agents/` and `../.github/skills/` at the repo root — see [The `live-site-sql` agent](#the-live-site-sql-agent) below for how VS Code discovers and wires it up.
 
@@ -272,7 +292,7 @@ These features are available in both Azure SQL preview and SQL Server 2025:
 > Treat this as a recipe sketch. Do **not** apply these changes to the
 > shipped scripts unless you are running locally against SQL Server 2025.
 
-1. **Image in [local/Start-AzureSqlContainer.ps1](local/Start-AzureSqlContainer.ps1):**
+1. **Image in [local/build/container/Start-AzureSqlContainer.ps1](local/build/container/Start-AzureSqlContainer.ps1):**
    replace the default `$Image` value with the public SQL Server 2025
    image, e.g.:
 
@@ -303,8 +323,8 @@ These features are available in both Azure SQL preview and SQL Server 2025:
      in cloud.
 
 6. **`sqlcmd` SET options.** The deploy scripts run through `sqlcmd`,
-   which defaults several `SET` options OFF. `Common.ps1` prepends the
-   standard preamble automatically so JSON indexes don't fail Msg 1934:
+   which defaults several `SET` options OFF. Each deploy script carries the
+   standard `SET` preamble at the top so JSON indexes don't fail Msg 1934:
 
    ```sql
    SET QUOTED_IDENTIFIER ON;
@@ -316,8 +336,7 @@ These features are available in both Azure SQL preview and SQL Server 2025:
    SET NUMERIC_ROUNDABORT OFF;
    ```
 
-   Each deploy script carries this preamble at the top (self-contained), and
-   [deploy-prestage.ps1](local/deploy-prestage.ps1) runs them with `sqlcmd -x`
+   [deploy-prestage.ps1](local/build/deploy-prestage.ps1) runs them with `sqlcmd -x`
    so literal `$(...)` tokens in the corpus text aren't treated as variables.
 
 7. **What likely will NOT work as-is on SQL 2025:** any feature still
@@ -364,7 +383,7 @@ $env:SQLAI_SQLADMIN_PASSWORD = '<sqladmin password>'     # app login the demo us
 # Must match the sqladmin password above.
 $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sqladmin;Password=$env:SQLAI_SQLADMIN_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
-.\Prepare-DemoEnvironment.ps1
+.\build\Prepare-DemoEnvironment.ps1
 # Cold run: ~12-15 min (image pull + Ollama model pull + corpus embed + dotnet build)
 # Warm run: ~30-90 sec (already-installed components are detected/skipped)
 ```
@@ -374,7 +393,7 @@ dashes in every slot). Then create incident #5012 and watch the page
 fill in:
 
 ```powershell
-.\Insert-Incident.ps1  # the five-feature INSERT (Beat 1). Page lights up within 2 sec.
+.\demo\Insert-Incident.ps1  # the five-feature INSERT (Beat 1). Page lights up within 2 sec.
 ```
 
 Then drive the agent (Beat 4). In VS Code:
@@ -392,7 +411,7 @@ on the next 2-second poll.
 To tear down:
 
 ```powershell
-.\Stop-LiveSite.ps1    # stops AppHost + DCP-managed DAB. Leaves the SQL container running.
+.\demo\Stop-LiveSite.ps1    # stops AppHost + DCP-managed DAB. Leaves the SQL container running.
 ```
 
 Useful Build.ps1 switches:
@@ -429,8 +448,7 @@ This deploys:
 - API Management front door
 - Managed identity + RBAC + Key Vault references
 
-See [azure/README.md](azure/README.md) and
-[azure/README-HOSTING.md](azure/README-HOSTING.md) for details.
+See [azure/README.md](azure/README.md) for details.
 
 ---
 
@@ -615,15 +633,15 @@ Agent triage protocol that drives step 4:
 - **`HRESULT: 0x80070008` from `sp_invoke_external_rest_endpoint`** —
   the URL pre-validator rejected the call before it left SQL. Usually
   means the host isn't in `sp_invoke_external_rest_endpoint_allowlist`.
-  See [local/Test-DomainAllowlist.sql](local/Test-DomainAllowlist.sql).
+  See [local/diagnostics/Test-DomainAllowlist.sql](local/diagnostics/Test-DomainAllowlist.sql).
 - **`HRESULT: 0x80072efd` from `AI_GENERATE_EMBEDDINGS`** — Ollama isn't
   reachable from inside the container. Run
-  `.\Restart-AiServices.ps1` then re-run `Build.ps1`.
+  `.\build\container\Restart-AiServices.ps1` then re-run `.\build\Build.ps1`.
 - **`Msg 1934` ("the SET options are incorrect")** on `CREATE JSON INDEX`
   via `sqlcmd` — set `QUOTED_IDENTIFIER ON` / `ANSI_NULLS ON` /
   `ARITHABORT ON` at the top of the script. Each deploy script already carries this SET header.
 - **Seed aborts mid-loop** — handled by the retry wrapper in
-  [Build.ps1](local/Build.ps1) step 12 (3 attempts). If it fails 3
+  [Build.ps1](local/build/Build.ps1) step 12 (3 attempts). If it fails 3
   times, verify Ollama is healthy:
   `docker exec <container> curl -s http://127.0.0.1:11434/api/tags`.
 

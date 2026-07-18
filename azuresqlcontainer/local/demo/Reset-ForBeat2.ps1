@@ -13,7 +13,7 @@
     options. Safe to run repeatedly.
 
 .PARAMETER Server
-    Default: localhost,1434
+    Default: localhost,14330
 
 .PARAMETER User
     Default: sqladmin

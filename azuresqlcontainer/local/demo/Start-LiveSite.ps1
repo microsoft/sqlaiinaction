@@ -41,7 +41,7 @@ if (-not $env:SQLAI_SQL_CONNECTION_STRING) {
     $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sqladmin;Password=$env:SQLAI_SQLADMIN_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 }
 
-$apphostDir = Join-Path $PSScriptRoot 'dotnet\AppHost'
+$apphostDir = Join-Path $PSScriptRoot '..\dotnet\AppHost'
 if (-not (Test-Path (Join-Path $apphostDir 'apphost.cs'))) {
     throw "apphost.cs not found at $apphostDir"
 }

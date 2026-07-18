@@ -30,9 +30,9 @@ Total: 6:30. *(Append-only ledger discussion moved to the architecture talk — 
 
 Quick rehearsal shortcut (manual agent test):
 
-- Run `./Reset-AgentTestState.ps1` from `local/` to reset and reinsert incident 5012 in one command before Beat 4.
+- Run `./demo/Reset-AgentTestState.ps1` from `local/` to reset and reinsert incident 5012 in one command before Beat 4.
 
-1. **Beat 0 (Browser):** Run `./Open-LiveSite.ps1`.
+1. **Beat 0 (Browser):** Run `./demo/Open-LiveSite.ps1`.
   - Tool: Browser
   - Show: empty/placeholder state for incident 5012.
 
@@ -44,7 +44,7 @@ Quick rehearsal shortcut (manual agent test):
 
 3. **Beat 2 (VS Code, MSSQL extension):** Insert incident row.
   - Tool: VS Code + MSSQL extension
-  - File: `local/sqlscripts/05_create_incident.sql`
+  - File: `local/demo/sqlscripts/05_create_incident.sql`
   - Action: execute INSERT batch, then execute the one-line verify query in the same file.
   - Switch to browser and refresh.
 
@@ -53,8 +53,8 @@ Quick rehearsal shortcut (manual agent test):
   - Tool (run): VS Code + MSSQL extension
   - Tool (plan): SSMS (Actual Execution Plan)
   - Files:
-    - `local/sqlscripts/01c_proc_hybrid_search.sql` (open and show body of `dbo.usp_HybridSearch` — vector side + JSON side in one statement)
-    - `local/sqlscripts/06_hybrid_search.sql` (execute)
+    - `local/demo/sqlscripts/01c_proc_hybrid_search.sql` (open and show body of `dbo.usp_HybridSearch` — vector side + JSON side in one statement)
+    - `local/demo/sqlscripts/06_hybrid_search.sql` (execute)
   - Action: open the proc, point to the vector/JSON union; execute `06_hybrid_search.sql`; in SSMS actual plan, point to:
     - `Vector Index Seek` on `vec_archive_embedding`
     - `Index Seek` on `ix_runbook_tags`
@@ -62,8 +62,8 @@ Quick rehearsal shortcut (manual agent test):
 5. **Beat 4a (VS Code editor):** Show `usp_GenerateMitigation`, then DAB REST + MCP config.
   - Tool: VS Code editor
   - Files:
-    - `local/sqlscripts/04a_proc_generate_mitigation.sql`
-    - `azure/hosting/dab/dab-config.json`
+    - `local/build/sqlscripts/04a_proc_generate_mitigation.sql`
+    - `local/dotnet/AppHost/dab-config.json`
   - Show: `dbo.usp_GenerateMitigation` signature and JSON writeback shape, then `runtime.rest`, `runtime.mcp`, and stored-proc entities (`GenerateMitigation`, `DxIndexExists`, `DxResourcePressure`, `DxDeadlockRecent`).
   - Say: "DAB is the contract layer: Blazor reads incidents from `/api`, and the agent uses `/mcp` on the same DAB service."
   - Say: "Blazor calls `api/Incident/IncidentId/{id}` through DAB REST."
@@ -80,7 +80,7 @@ Quick rehearsal shortcut (manual agent test):
 8. **Beat 5a (VS Code editor split):** Show same proc pattern, local vs cloud.
   - Tool: VS Code editor (3-pane split)
   - Files:
-    - `local/sqlscripts/04a_proc_generate_mitigation.sql`
+    - `local/build/sqlscripts/04a_proc_generate_mitigation.sql`
     - `azure/sqlscripts/04a_proc_generate_mitigation.sql`
   - Show: identical shape; URL/credential target differs (local, APIM/AOAI cloud).
 
@@ -97,7 +97,7 @@ Use this section during rehearsal and on stage. It mirrors the runbook above but
 ### Beat 0 — Open on the website (0:20)
 
 - Tool: Browser
-- Run: `./Open-LiveSite.ps1`
+- Run: `./demo/Open-LiveSite.ps1`
 - Show: empty state (no mitigation yet, placeholder chips/fields)
 - Say: *"This is the on-call console. In 30 seconds, one SQL INSERT will light up this page."*
 
@@ -112,7 +112,7 @@ Use this section during rehearsal and on stage. It mirrors the runbook above but
 ### Beat 2 — INSERT then refresh (1:00)
 
 - Tool: VS Code + MSSQL extension
-- Open file: `local/sqlscripts/05_create_incident.sql`
+- Open file: `local/demo/sqlscripts/05_create_incident.sql`
 - Run: INSERT batch, then the one-line verify query in the same file
 - Switch: browser refresh
 - Show: alert JSON, chips (`1205`, `9114.10212`, `LCK_M_X`), engineer note
@@ -122,7 +122,7 @@ Use this section during rehearsal and on stage. It mirrors the runbook above but
 
 - Tool (run): VS Code + MSSQL extension
 - Tool (plan): SSMS Actual Execution Plan
-- Open file: `local/sqlscripts/06_hybrid_search.sql`
+- Open file: `local/demo/sqlscripts/06_hybrid_search.sql`
 - Run: `EXEC dbo.usp_HybridSearch ...`
 - In SSMS plan, point to:
   - `Vector Index Seek` on `vec_archive_embedding`
@@ -133,8 +133,8 @@ Use this section during rehearsal and on stage. It mirrors the runbook above but
 
 - Tool: VS Code editor + Copilot Chat agent mode + Browser
 - Open files:
-  - `local/sqlscripts/04a_proc_generate_mitigation.sql`
-  - `azure/hosting/dab/dab-config.json`
+  - `local/build/sqlscripts/04a_proc_generate_mitigation.sql`
+  - `local/dotnet/AppHost/dab-config.json`
 - Show: `dbo.usp_GenerateMitigation` signature and JSON writeback flow first, then `runtime.rest`, `runtime.mcp`, and proc entities (`GenerateMitigation`, `DxIndexExists`, `DxResourcePressure`, `DxDeadlockRecent`)
 - Say: *"DAB is the contract layer: Blazor reads from `/api`, and the agent uses `/mcp` on the same service."*
 - Say: *"Blazor calls `api/Incident/IncidentId/{id}` through DAB REST."*
@@ -152,7 +152,7 @@ Use this section during rehearsal and on stage. It mirrors the runbook above but
 
 - Tool: VS Code editor split + MSSQL extension (Hyperscale)
 - Open files in split view:
-  - `local/sqlscripts/04a_proc_generate_mitigation.sql`
+  - `local/build/sqlscripts/04a_proc_generate_mitigation.sql`
   - `azure/sqlscripts/04a_proc_generate_mitigation.sql`
 - Show: same proc shape; only endpoint/credential path differs (local vs cloud APIM/AOAI)
 - Run on Hyperscale:
@@ -172,10 +172,10 @@ WHERE   IncidentId = 5012;
 If you reboot before presenting, run this from `local` to return to Beat 0:
 
 1. `docker start azsql-zavalivesite`
-2. `./Reset-ForBeat2.ps1`
-3. `./Warmup-Ai.ps1 -ContainerName azsql-zavalivesite`
-4. `./Verify-Build.ps1`
-5. `./Start-LiveSite.ps1`
-6. `./Open-LiveSite.ps1`
+2. `./demo/Reset-ForBeat2.ps1`
+3. `./demo/Warmup-Ai.ps1 -ContainerName azsql-zavalivesite`
+4. `./build/Verify-Build.ps1`
+5. `./demo/Start-LiveSite.ps1`
+6. `./demo/Open-LiveSite.ps1`
 
-If step 1 fails because the container is missing, run `./prepare-demo.ps1` once, then continue from Beat 0.
+If step 1 fails because the container is missing, run `./build/prepare-demo.ps1` once, then continue from Beat 0.

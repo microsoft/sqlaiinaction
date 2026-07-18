@@ -4,15 +4,15 @@
 
 .DESCRIPTION
     Runs the one-time sa bootstrap (creates sqladmin sysadmin login) and then
-    deploys 00 -> 04 against localhost,1434 as sqladmin so the zavalivesitedb database
-    is ready for the on-stage scripts (05 -> 08).
+    deploys 00 -> 04 against localhost,14330 as sqladmin so the zavalivesitedb database
+    is ready for the on-stage scripts (05 -> 07).
 
     Idempotent: 00_setup.sql drops + recreates zavalivesitedb each run; bootstrap is
     safe to re-run. Use -SkipBootstrap on subsequent runs to keep using the
     sqladmin login without touching sa.
 
 .PARAMETER Server
-    Server to connect to. Default: localhost,1434
+    Server to connect to. Default: localhost,14330
 
 .PARAMETER SaPassword
     Password for sa. Only used by the bootstrap step.
@@ -58,7 +58,7 @@ if ([string]::IsNullOrEmpty($SqlAdminPassword)) {
 }
 
 $sqlDir = Join-Path $PSScriptRoot 'sqlscripts'              # build/ deploy scripts (00-04, bootstrap)
-$demoSqlDir = Join-Path $PSScriptRoot '..\sqlscripts'       # on-stage scripts (05-07) live with the demo set
+$demoSqlDir = Join-Path $PSScriptRoot '..\demo\sqlscripts'  # on-stage scripts (05-07) live with the demo set
 if (-not (Test-Path $sqlDir)) {
     throw "SQL scripts directory not found: $sqlDir"
 }
