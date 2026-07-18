@@ -63,17 +63,15 @@ if (-not $ready) {
 }
 Write-Host "SQL is online." -ForegroundColor Green
 
-Write-Host "`n=== SELECT @@VERSION ===" -ForegroundColor Cyan
-& $sqlcmd -S $server -U sa -P $SaPassword -C -I -Q 'SET NOCOUNT ON; SELECT @@VERSION;'
-if ($LASTEXITCODE -ne 0) { throw "Version query failed." }
-
-Write-Host "`n=== Edition / build details ===" -ForegroundColor Cyan
-& $sqlcmd -S $server -U sa -P $SaPassword -C -I -Q @"
+# -h -1 (no header) + -W (trim trailing whitespace) keep this to clean, single
+# lines instead of the wide, space-padded columns sqlcmd emits by default.
+Write-Host "`n=== SQL Server ===" -ForegroundColor Cyan
+& $sqlcmd -S $server -U sa -P $SaPassword -C -b -I -h -1 -W -Q @"
 SET NOCOUNT ON;
-SELECT
-    SERVERPROPERTY('Edition')        AS Edition,
-    SERVERPROPERTY('ProductVersion') AS ProductVersion,
-    SERVERPROPERTY('ProductLevel')   AS ProductLevel,
-    SERVERPROPERTY('ProductBuild')   AS ProductBuild,
-    SERVERPROPERTY('EngineEdition')  AS EngineEdition;
+SELECT CONVERT(varchar(30), SERVERPROPERTY('ProductVersion')) + '  |  ' +
+       CONVERT(varchar(40), SERVERPROPERTY('Edition'))        + '  |  ' +
+       'EngineEdition=' + CONVERT(varchar(4),  SERVERPROPERTY('EngineEdition')) + '  |  ' +
+       'Level='         + CONVERT(varchar(20), SERVERPROPERTY('ProductLevel'));
+SELECT CONVERT(varchar(512), @@VERSION);
 "@
+if ($LASTEXITCODE -ne 0) { throw "Version query failed." }
