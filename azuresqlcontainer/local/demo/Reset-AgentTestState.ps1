@@ -14,24 +14,24 @@
     Database name. Default: zavalivesitedb.
 
 .PARAMETER User
-    SQL login used by helper scripts. Default: sqladmin.
+    SQL login used by helper scripts. Default: sa.
 
 .PARAMETER Credential
     Optional SQL credential. The username is ignored; only the password is
-    used. If omitted, falls back to $env:SQLAI_SQLADMIN_PASSWORD.
+    used. If omitted, falls back to $env:SQLAI_SA_PASSWORD.
 
 .EXAMPLE
     .\Reset-AgentTestState.ps1
 
 .EXAMPLE
-    $cred = Get-Credential -UserName sqladmin -Message 'Enter sqladmin password'
+    $cred = Get-Credential -UserName sa -Message 'Enter SA password'
     .\Reset-AgentTestState.ps1 -Credential $cred
 #>
 [CmdletBinding()]
 param(
     [string]$Server   = 'localhost,14330',
     [string]$Database = 'zavalivesitedb',
-    [string]$User     = 'sqladmin',
+    [string]$User     = 'sa',
     [System.Management.Automation.PSCredential]$Credential
 )
 
@@ -46,11 +46,11 @@ $passwordText = if ($null -ne $Credential) {
         [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
     }
 } else {
-    $env:SQLAI_SQLADMIN_PASSWORD
+    $env:SQLAI_SA_PASSWORD
 }
 
 if ([string]::IsNullOrWhiteSpace($passwordText)) {
-    throw 'Password required. Pass -Credential or set $env:SQLAI_SQLADMIN_PASSWORD.'
+    throw 'Password required. Pass -Credential or set $env:SQLAI_SA_PASSWORD.'
 }
 
 Write-Host '=== Reset-AgentTestState ===' -ForegroundColor Cyan

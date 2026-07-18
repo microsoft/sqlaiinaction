@@ -13,7 +13,7 @@ GO
 /*============================================================================
   SQL and AI for Developers in Action — 00_setup.sql
   -----------------------------------------------------------------------------
-  Creates the zavalivesitedb database against the Azure SQL container (localhost,1434).
+  Creates the zavalivesitedb database against the Azure SQL container (localhost,14330).
   Idempotent: drops and recreates so you can iterate on schema while playing.
 
   Run order:
@@ -26,17 +26,17 @@ GO
     06_hybrid_search.sql                  ← Beat 2 (composed plan: vector + JSON)
     07_log_timeline.sql                   ← Beat 3 (append-only ledger timeline)
 
-  Connection: localhost,1434  /  sa  /  <SA password from env>  /  TrustServerCertificate=Yes
+  Connection: localhost,14330  /  sa  /  <SA password from env>  /  TrustServerCertificate=Yes
 ============================================================================*/
 USE master;
 GO
 
--- Server-level: enable sp_invoke_external_rest_endpoint and the
--- AI_GENERATE_EMBEDDINGS / EXTERNAL MODEL surface used by the demo.
--- Idempotent: ignored if already on.
-EXEC sp_configure 'external rest endpoint enabled', 1;
-RECONFIGURE;
-GO
+-- NOTE: The Azure SQL Database engine (EngineEdition 5) enables
+-- sp_invoke_external_rest_endpoint by default and does NOT support
+-- sp_configure / RECONFIGURE (they raise Msg 40510, 'CONFIG not supported').
+-- So there is no server-level toggle to set here — unlike SQL Server 2025 box
+-- or Managed Instance, where you'd run:
+--   EXEC sp_configure 'external rest endpoint enabled', 1; RECONFIGURE;
 
 IF DB_ID(N'zavalivesitedb') IS NOT NULL
 BEGIN

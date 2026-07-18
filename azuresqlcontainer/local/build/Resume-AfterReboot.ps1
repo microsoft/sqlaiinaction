@@ -39,24 +39,22 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-# Optional convenience: load passwords from a local file if env vars aren't set.
-# Public repo users should set SQLAI_SA_PASSWORD / SQLAI_SQLADMIN_PASSWORD directly.
-if ((-not $env:SQLAI_SA_PASSWORD -or -not $env:SQLAI_SQLADMIN_PASSWORD) -and
+# Optional convenience: load the SA password from a local file if not set.
+# Public repo users should set SQLAI_SA_PASSWORD directly.
+if (-not $env:SQLAI_SA_PASSWORD -and
     $PasswordFile -and (Test-Path -LiteralPath $PasswordFile)) {
     $lines = Get-Content -LiteralPath $PasswordFile
     $idx = [Array]::IndexOf($lines, 'sqladmin / SA password:')
     if ($idx -ge 0 -and ($idx + 1) -lt $lines.Count) {
         $candidate = ([string]$lines[$idx + 1]).Trim()
         if ($candidate) {
-            if (-not $env:SQLAI_SA_PASSWORD)       { $env:SQLAI_SA_PASSWORD = $candidate }
-            if (-not $env:SQLAI_SQLADMIN_PASSWORD) { $env:SQLAI_SQLADMIN_PASSWORD = $candidate }
-            Write-Host "[Resume] Loaded passwords from $PasswordFile" -ForegroundColor DarkGray
+            $env:SQLAI_SA_PASSWORD = $candidate
+            Write-Host "[Resume] Loaded SA password from $PasswordFile" -ForegroundColor DarkGray
         }
     }
 }
 
 if (-not $env:SQLAI_SA_PASSWORD)      { throw 'SQLAI_SA_PASSWORD not set.' }
-if (-not $env:SQLAI_SQLADMIN_PASSWORD) { throw 'SQLAI_SQLADMIN_PASSWORD not set.' }
 
 function Write-Step($msg) {
     Write-Host ""
@@ -133,7 +131,7 @@ Write-Step "4/6 Warmup Ollama models"
 # 5. Optional: rewind incident state.
 if (-not $SkipReset) {
     Write-Step "5/6 Reset-ForBeat2 (rewind incident state)"
-    & (Join-Path $PSScriptRoot '..\demo\Reset-ForBeat2.ps1') -Server "localhost,$SqlPort" -Password $env:SQLAI_SQLADMIN_PASSWORD
+    & (Join-Path $PSScriptRoot '..\demo\Reset-ForBeat2.ps1') -Server "localhost,$SqlPort" -Password $env:SQLAI_SA_PASSWORD
 } else {
     Write-Step "5/6 Reset-ForBeat2 (skipped)"
 }

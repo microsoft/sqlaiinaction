@@ -71,7 +71,7 @@ param(
 
     [int]$BatchSize = 100,
 
-    [string]$SqlSimPath = $(if ($env:SQLSIM_PATH) { $env:SQLSIM_PATH } else { 'sqlsim.exe' }),
+    [string]$SqlSimPath = "C:\bwsql\sqlsimtools\sqlsim\build\x64\Release\sqlsim.exe",
 
     [string]$PythonPath = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe",
 

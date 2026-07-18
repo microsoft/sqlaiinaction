@@ -50,10 +50,6 @@
     SA password for the container.
     Default: value of $env:SQLAI_SA_PASSWORD. Required.
 
-.PARAMETER SqlAdminPassword
-    Password for the sqladmin login deploy-prestage.ps1 creates.
-    Default: value of $env:SQLAI_SQLADMIN_PASSWORD. Required.
-
 .PARAMETER SqlImage
     SQL container image to pull. No built-in default. Resolution order:
       1. -SqlImage value if non-empty
@@ -125,7 +121,6 @@ param(
     [string]$ContainerName    = 'azsql-zavalivesite',
     [int]$SqlPort             = 14330,
     [string]$SaPassword       = $env:SQLAI_SA_PASSWORD,
-    [string]$SqlAdminPassword = $env:SQLAI_SQLADMIN_PASSWORD,
     [string]$SqlImage         = '',
     [string]$DabImage         = 'mcr.microsoft.com/azure-databases/data-api-builder:2.0.0-rc',
     [switch]$SkipWinget,
@@ -143,9 +138,6 @@ $script:Failed = @()
 
 if ([string]::IsNullOrEmpty($SaPassword)) {
     throw 'SaPassword required. Pass -SaPassword or set $env:SQLAI_SA_PASSWORD.'
-}
-if ([string]::IsNullOrEmpty($SqlAdminPassword)) {
-    throw 'SqlAdminPassword required. Pass -SqlAdminPassword or set $env:SQLAI_SQLADMIN_PASSWORD.'
 }
 
 # --- Resolve SQL image: -SqlImage > $env:SQLAI_SQL_IMAGE > preview default ---
@@ -522,7 +514,7 @@ if ($SkipDeploy) {
             for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
                 $caught = $null
                 try {
-                    & $deploy -Server "localhost,$SqlPort" -SaPassword $SaPassword -SqlAdminPassword $SqlAdminPassword
+                    & $deploy -Server "localhost,$SqlPort" -SaPassword $SaPassword
                 } catch {
                     $caught = $_
                 }

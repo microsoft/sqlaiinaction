@@ -17,12 +17,12 @@ param(
     [int]$IncidentId        = 5012,
     [string]$ServerInstance = 'localhost,14330',
     [string]$Database       = 'zavalivesitedb',
-    [string]$User           = 'sqladmin',
-    [string]$Password       = $env:SQLAI_SQLADMIN_PASSWORD
+    [string]$User           = 'sa',
+    [string]$Password       = $env:SQLAI_SA_PASSWORD
 )
 
 if ([string]::IsNullOrEmpty($Password)) {
-    throw 'Password required. Pass -Password or set $env:SQLAI_SQLADMIN_PASSWORD.'
+    throw 'Password required. Pass -Password or set $env:SQLAI_SA_PASSWORD.'
 }
 
 $sql = "EXEC dbo.usp_GenerateMitigation @IncidentId = $IncidentId;"

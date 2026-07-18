@@ -16,10 +16,10 @@
     Default: localhost,14330
 
 .PARAMETER User
-    Default: sqladmin
+    Default: sa
 
 .PARAMETER Password
-    Default: value of $env:SQLAI_SQLADMIN_PASSWORD. Required.
+    Default: value of $env:SQLAI_SA_PASSWORD. Required.
 
 .EXAMPLE
     .\Reset-ForBeat2.ps1
@@ -27,14 +27,14 @@
 [CmdletBinding()]
 param(
     [string]$Server   = 'localhost,14330',
-    [string]$User     = 'sqladmin',
-    [string]$Password = $env:SQLAI_SQLADMIN_PASSWORD
+    [string]$User     = 'sa',
+    [string]$Password = $env:SQLAI_SA_PASSWORD
 )
 
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrEmpty($Password)) {
-    throw 'Password required. Pass -Password or set $env:SQLAI_SQLADMIN_PASSWORD.'
+    throw 'Password required. Pass -Password or set $env:SQLAI_SA_PASSWORD.'
 }
 
 $reset = Join-Path $PSScriptRoot 'sqlscripts\_reset_for_beat2.sql'

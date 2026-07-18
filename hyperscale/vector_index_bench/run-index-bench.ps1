@@ -53,7 +53,7 @@ param(
 
     [int]$MaxDop = -1,
 
-    [string]$SqlSimPath = $(if ($env:SQLSIM_PATH) { $env:SQLSIM_PATH } else { 'sqlsim.exe' }),
+    [string]$SqlSimPath = "C:\bwsql\sqlsimtools\sqlsim\build\x64\Release\sqlsim.exe",
 
     [ValidateSet('Old', 'New')]
     [string]$DatabaseOnly

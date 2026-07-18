@@ -164,5 +164,4 @@ Write-Host $probe
 Write-Host ""
 Write-Host "Prereq complete. Now run:" -ForegroundColor Green
 Write-Host "  `$env:SQLAI_SA_PASSWORD = '<sa pwd>'" -ForegroundColor Green
-Write-Host "  `$env:SQLAI_SQLADMIN_PASSWORD = '<sqladmin pwd>'" -ForegroundColor Green
 Write-Host "  .\deploy-prestage.ps1" -ForegroundColor Green

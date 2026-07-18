@@ -24,7 +24,7 @@ Run these from `local/` (e.g. `.\build\Build.ps1`).
   `Restart-AiServices.ps1` drivers plus the `.sh` install scripts + `Caddyfile` they run
   inside the container. See [container/README.md](container/README.md).
 - [`sqlscripts/`](sqlscripts/) — the deploy set, run by `deploy-prestage.ps1` in order:
-  `_bootstrap_login` → `00_setup` → `01_schema` → `02_seed_corpus` +
+  `00_setup` → `01_schema` → `02_seed_corpus` +
   `02c_scale_corpus_multitenant` → `03_vector_indexes` + `03b_runbook_chunks` →
   `04a_proc_generate_mitigation` + `04b_diagnostic_procs`. Each carries its own `SET`
   preamble so it runs identically in sqlcmd, SSMS, and the MSSQL extension.

@@ -1,0 +1,22 @@
+[
+  {
+    "condition": null,
+    "conditionVersion": null,
+    "createdBy": "6da7c2dd-8e2e-469f-a216-c384312e2a2d",
+    "createdOn": "2026-04-04T21:29:55.024444+00:00",
+    "delegatedManagedIdentityResourceId": null,
+    "description": null,
+    "id": "/subscriptions/<your-subscription-id>/resourceGroups/zavarg/providers/Microsoft.CognitiveServices/accounts/zavafinsqlai/providers/Microsoft.Authorization/roleAssignments/3bad86fd-7ac8-408f-8d5a-9b0b24c74722",
+    "name": "3bad86fd-7ac8-408f-8d5a-9b0b24c74722",
+    "principalId": "d99a1122-37f7-4b4c-b7d9-31275a1ca0c7",
+    "principalName": "4ffeefca-f8ff-41d0-bcc0-8650d1e3758f",
+    "principalType": "ServicePrincipal",
+    "resourceGroup": "zavarg",
+    "roleDefinitionId": "/subscriptions/<your-subscription-id>/providers/Microsoft.Authorization/roleDefinitions/a97b65f3-24c7-4388-baec-2e87135dc908",
+    "roleDefinitionName": "Cognitive Services User",
+    "scope": "/subscriptions/<your-subscription-id>/resourceGroups/zavarg/providers/Microsoft.CognitiveServices/accounts/zavafinsqlai",
+    "type": "Microsoft.Authorization/roleAssignments",
+    "updatedBy": "6da7c2dd-8e2e-469f-a216-c384312e2a2d",
+    "updatedOn": "2026-04-04T21:29:55.024444+00:00"
+  }
+]

@@ -19,7 +19,7 @@ var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOpt
 // checked into source. Set before `dotnet run apphost.cs`, e.g.:
 //   $env:SQLAI_SQL_CONNECTION_STRING =
 //     "Server=host.docker.internal,14330;Database=zavalivesitedb;" +
-//     "User Id=sqladmin;Password=<from env>;TrustServerCertificate=True;" +
+//     "User Id=sa;Password=<from env>;TrustServerCertificate=True;" +
 //     "Encrypt=True;Command Timeout=180"
 //
 // Command Timeout=180 — raised from the SqlClient default of 30s because

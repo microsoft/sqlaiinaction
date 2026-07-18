@@ -22,23 +22,23 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not $env:SQLAI_SQL_CONNECTION_STRING) {
-    if (-not $env:SQLAI_SQLADMIN_PASSWORD -and $PasswordFile -and (Test-Path -LiteralPath $PasswordFile)) {
+    if (-not $env:SQLAI_SA_PASSWORD -and $PasswordFile -and (Test-Path -LiteralPath $PasswordFile)) {
         $lines = Get-Content -LiteralPath $PasswordFile
         $idx = [Array]::IndexOf($lines, 'sqladmin / SA password:')
         if ($idx -ge 0 -and ($idx + 1) -lt $lines.Count) {
             $candidate = ([string]$lines[$idx + 1]).Trim()
             if (-not [string]::IsNullOrWhiteSpace($candidate)) {
-                $env:SQLAI_SQLADMIN_PASSWORD = $candidate
-                Write-Host "[Start-LiveSite] Loaded SQLAI_SQLADMIN_PASSWORD from $PasswordFile" -ForegroundColor DarkGray
+                $env:SQLAI_SA_PASSWORD = $candidate
+                Write-Host "[Start-LiveSite] Loaded SQLAI_SA_PASSWORD from $PasswordFile" -ForegroundColor DarkGray
             }
         }
     }
 
-    if (-not $env:SQLAI_SQLADMIN_PASSWORD) {
-        throw 'SQLAI_SQL_CONNECTION_STRING is not set and SQLAI_SQLADMIN_PASSWORD is missing. Set one of them before launching AppHost.'
+    if (-not $env:SQLAI_SA_PASSWORD) {
+        throw 'SQLAI_SQL_CONNECTION_STRING is not set and SQLAI_SA_PASSWORD is missing. Set one of them before launching AppHost.'
     }
 
-    $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sqladmin;Password=$env:SQLAI_SQLADMIN_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
+    $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sa;Password=$env:SQLAI_SA_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 }
 
 $apphostDir = Join-Path $PSScriptRoot '..\dotnet\AppHost'
