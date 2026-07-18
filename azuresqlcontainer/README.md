@@ -408,6 +408,15 @@ dx_resource_pressure → dx_deadlock_recent → generate_mitigation`
 (~75 s on phi4-mini), then the page's AI mitigation panel populates
 on the next 2-second poll.
 
+> **Fill the ~75 s — make the wait the teaching moment.** phi4-mini composes on
+> CPU, so `generate_mitigation` takes ~75 s. Keep
+> [local/build/sqlscripts/04a_proc_generate_mitigation.sql](local/build/sqlscripts/04a_proc_generate_mitigation.sql)
+> open on screen and walk the proc *as it runs*: the RAG assembly (hybrid-search
+> hits + runbook chunks → prompt), the `sp_invoke_external_rest_endpoint` chat
+> call, and the **HARD SAFETY CONSTRAINTS** block that restricts the model to the
+> sanctioned runbook actions (and rejects lock-escalation output). By the time
+> you reach the JSON writeback, the panel lights up.
+
 To tear down:
 
 ```powershell

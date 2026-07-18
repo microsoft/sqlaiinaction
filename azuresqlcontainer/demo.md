@@ -71,6 +71,10 @@ Quick rehearsal shortcut (manual agent test):
 6. **Beat 4b (Copilot Chat agent mode):** Run mitigation loop.
   - Tool: GitHub Copilot Chat (agent mode)
   - Action: select `live-site-sql` agent and run prompt: `Mitigate incident 5012 @live-site-sql`
+  - While it runs (~70 s on phi4-mini, CPU): keep `local/build/sqlscripts/04a_proc_generate_mitigation.sql`
+    open and walk the proc live — the RAG prompt assembly (hybrid-search hits +
+    runbook chunks), the `sp_invoke_external_rest_endpoint` chat call, and the
+    HARD SAFETY CONSTRAINTS guardrail — so the wait becomes the teaching moment.
   - Show: tool sequence (`hybrid_search`, `dx_*`, `generate_mitigation`) in Chat Debug View after the agent response.
 
 7. **Beat 4c (Browser):** Confirm page lights up.

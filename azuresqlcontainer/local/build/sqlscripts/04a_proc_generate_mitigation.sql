@@ -209,6 +209,22 @@ Diagnostic-gating policy:
   - If a diagnostic shows a runbook step would be unsafe right now, keep the step but
     reorder or schedule it and explain why in rationale.
 
+HARD SAFETY CONSTRAINTS (Azure SQL Database — non-negotiable, override everything else):
+  - Propose ONLY actions that appear verbatim in the RUNBOOKS "MITIGATION STEPS" or in a
+    PRIOR INCIDENT above. If an action is not present in those sections, you MUST NOT propose it,
+    no matter how relevant it seems.
+  - PROHIBITED actions — never place these in cited_actions or rollout_plan, even if a diagnostic,
+    a ROOT CAUSE note, or your own reasoning suggests them. They are NOT sanctioned on modern
+    Azure SQL Database:
+      * lock-escalation tuning of any kind, e.g. ALTER TABLE ... SET (LOCK_ESCALATION = ...).
+      * toggling database locking/recovery options: OPTIMIZED_LOCKING, ACCELERATED_DATABASE_RECOVERY,
+        READ_COMMITTED_SNAPSHOT, or any ALTER DATABASE SET of a locking / isolation / recovery option.
+      * trace flags (e.g. 1211 / 1224), sp_configure / RECONFIGURE, isolation-level hints, or
+        server-level lock or memory tuning.
+  - For the Payroll 1205 / LCK_M_X pattern the ONLY sanctioned fixes are the two runbook actions:
+    (1) create the covering index ix_payroll_runDate, and (2) lower the per-transaction batch
+    (PayrollBatch.MergeChunkSize) from 25000 to 5000. Do NOT add a third "tuning" action.
+
 Your job is to produce a JSON mitigation plan with THREE distinct contributions:
 
   1. cited_actions  — what to do. Take these directly from the prior incidents and runbooks.
