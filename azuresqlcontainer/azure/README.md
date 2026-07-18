@@ -63,7 +63,7 @@ Two strings per call site plus a column width. That's the lift.
 |---|---|---|
 | Database | Azure SQL container | **Azure SQL Hyperscale** (vector + JSON, preview features on) |
 | Embeddings | Ollama `mxbai-embed-large` (1024-dim) | **Azure OpenAI** `text-embedding-3-small` (1536-dim) |
-| Chat | Ollama `phi4` via Caddy | **Azure OpenAI** `gpt-4o-mini` |
+| Chat | Ollama `phi4-mini` via Caddy | **Azure OpenAI** `gpt-4o-mini` |
 | Gateway (optional) | — | **APIM** GenAI gateway — content safety, token limits, token metrics |
 | App / DAB | Aspire AppHost on the laptop | Container Apps (DAB) + Static Web Apps / App Service (Blazor) |
 
@@ -150,7 +150,7 @@ Three targets, one proc body:
 
 | Target | Chat URL | Auth |
 |---|---|---|
-| **Local** | `https://localhost:8445/v1/chat/completions` (Caddy → Ollama `phi4`) | none (localhost) |
+| **Local** | `https://localhost:8445/v1/chat/completions` (Caddy → Ollama `phi4-mini`) | none (localhost) |
 | **Azure — direct** | `https://YOUR-AOAI.openai.azure.com/openai/deployments/gpt-4o-mini/chat/completions?api-version=2024-10-21` | managed-identity `DATABASE SCOPED CREDENTIAL` |
 | **Azure — gateway** | `https://YOUR-APIM.azure-api.net/openai/deployments/gpt-4o-mini/chat/completions?api-version=2024-10-21` | SQL MI bearer forwarded to APIM; APIM re-auths to Azure OpenAI with its own MI |
 

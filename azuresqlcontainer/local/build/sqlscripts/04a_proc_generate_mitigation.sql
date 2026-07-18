@@ -20,7 +20,7 @@ GO
     2. Run usp_HybridSearch to get top prior incidents + runbooks.
     3. Build a chat-completion request body with the RAG context.
     4. Call sp_invoke_external_rest_endpoint against the chat endpoint
-         (https://localhost:8444/v1/chat/completions, phi4 via Caddy).
+         (https://localhost:8444/v1/chat/completions, phi4-mini via Caddy).
          EXTERNAL MODEL is not used here — Azure SQL only supports
          MODEL_TYPE = EMBEDDINGS, so chat goes through sp_invoke + a URL.
     5. Parse the response.
@@ -41,7 +41,7 @@ CREATE PROCEDURE dbo.usp_GenerateMitigation
     @DiagnosticsJson nvarchar(max)  = NULL,  -- aggregated dx_* findings supplied by the agent
     @WhatIf          bit            = 0,     -- 1 = build prompt + call model, but don't UPDATE
     @ChatUrl         nvarchar(4000) = N'https://localhost:8444/v1/chat/completions',
-    @ChatModel       nvarchar(100)  = N'phi4',
+    @ChatModel       nvarchar(100)  = N'phi4-mini',
     @Credential      nvarchar(200)  = NULL
 AS
 BEGIN

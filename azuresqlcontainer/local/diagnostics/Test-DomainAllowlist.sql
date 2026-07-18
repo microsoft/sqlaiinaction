@@ -86,7 +86,7 @@ BEGIN TRY
         @url     = N'https://host.docker.internal:8445/v1/chat/completions',
         @method  = 'POST',
         @headers = N'{"Content-Type":"application/json"}',
-        @payload = N'{"model":"phi-4","messages":[{"role":"user","content":"hi"}]}',
+        @payload = N'{"model":"phi4-mini","messages":[{"role":"user","content":"hi"}]}',
         @timeout = 15,
         @response = @resp OUTPUT;
     PRINT 'sp_invoke rc=' + CAST(@rc AS VARCHAR(10));

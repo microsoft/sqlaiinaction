@@ -11,7 +11,7 @@
       1. docker start azsql-zavalivesite (if not already running)
       2. Wait for SQL to accept connections on localhost,14330
       3. Verify-Build.ps1         (health checks; starts Ollama+Caddy if down)
-      4. Warmup-Ai.ps1            (re-warm phi4 + mxbai-embed-large)
+      4. Warmup-Ai.ps1            (re-warm phi4-mini + mxbai-embed-large)
       5. Reset-ForBeat2.ps1       (rewind incident 5012 + drop Beat-2c index)
       6. Start-LiveSite.ps1       (AppHost + DAB + Web)
 

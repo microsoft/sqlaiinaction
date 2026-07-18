@@ -46,7 +46,7 @@ these are the ones you drive via a prompt:
 | 4a — DAB/MCP | *(manual)* | — | Show `04a_proc_generate_mitigation.sql` + `dotnet/AppHost/dab-config.json`. |
 | **4b — Agent** | **`Mitigate incident 5012 @live-site-sql`** | `live-site-sql` | The `@`-mention forces the triage skill to load. Agent runs hybrid_search → `dx_*` diagnostics → generate_mitigation → writeback. |
 | 4c — Page | *(manual)* | — | Alt-tab to the browser: AI panel populates with summary, steps, citations, badge. |
-| 5 — Cloud | *(manual)* | — | Split view: local `OllamaMxbai`/`phi4` vs cloud `AoaiTextEmbed3Small`/`gpt-4o-mini` (see `azure/`). |
+| 5 — Cloud | *(manual)* | — | Split view: local `OllamaMxbai`/`phi4-mini` vs cloud `AoaiTextEmbed3Small`/`gpt-4o-mini` (see `azure/`). |
 
 ## 4 · Tear down (after the talk)
 

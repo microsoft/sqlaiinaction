@@ -37,6 +37,17 @@ Trigger on any of:
 | Registry creds file | `c:\temp\azuesqldeveloperpreviewcreds.txt` (lines `Username:` / `Password:`; never committed) |
 | sqlcmd | `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\SQLCMD.EXE` |
 | Engine reported | Edition `SQL Azure`, `EngineEdition=5`, ProductVersion `12.0.2000.8` (correct for the Azure SQL DB engine) |
+| AI chat model | `phi4-mini` (3.8B) via Ollama+Caddy — CPU-only **~74s warm**. Do NOT use `phi4` (14B); it exceeds the 180s `sp_invoke` timeout on CPU. |
+| AI embed model | `mxbai-embed-large` (1024-dim) |
+
+### Azure SQL Database engine specifics (EngineEdition 5) — do not relearn these
+- **All logins use `sa`.** There is no `sqladmin` bootstrap — the engine won't
+  create a sysadmin login the way box SQL Server does. `sa` is the server admin.
+- **`00_setup.sql` must not run `sp_configure` / `RECONFIGURE`** — the engine
+  raises `Msg 40510 'CONFIG not supported'`. `sp_invoke_external_rest_endpoint`
+  is on by default, so no server toggle is needed (unlike SQL Server 2025 box / MI).
+- **No GPU on this host** — the chat model runs 100% CPU, which is why the model
+  choice (phi4-mini, not phi4) matters.
 
 ## Secret handling — non-negotiable
 
