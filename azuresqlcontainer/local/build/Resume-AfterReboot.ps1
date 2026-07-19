@@ -11,7 +11,7 @@
       1. docker start azsql-zavalivesite (if not already running)
       2. Wait for SQL to accept connections on localhost,14330
       3. Verify-Build.ps1         (health checks; starts Ollama+Caddy if down)
-      4. Warmup-Ai.ps1            (re-warm phi4 + mxbai-embed-large)
+      4. Warmup-Ai.ps1            (re-warm phi4-mini + mxbai-embed-large)
       5. Reset-ForBeat2.ps1       (rewind incident 5012 + drop Beat-2c index)
       6. Start-LiveSite.ps1       (AppHost + DAB + Web)
 
@@ -39,24 +39,22 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-# Optional convenience: load passwords from a local file if env vars aren't set.
-# Public repo users should set SQLAI_SA_PASSWORD / SQLAI_SQLADMIN_PASSWORD directly.
-if ((-not $env:SQLAI_SA_PASSWORD -or -not $env:SQLAI_SQLADMIN_PASSWORD) -and
+# Optional convenience: load the SA password from a local file if not set.
+# Public repo users should set SQLAI_SA_PASSWORD directly.
+if (-not $env:SQLAI_SA_PASSWORD -and
     $PasswordFile -and (Test-Path -LiteralPath $PasswordFile)) {
     $lines = Get-Content -LiteralPath $PasswordFile
     $idx = [Array]::IndexOf($lines, 'sqladmin / SA password:')
     if ($idx -ge 0 -and ($idx + 1) -lt $lines.Count) {
         $candidate = ([string]$lines[$idx + 1]).Trim()
         if ($candidate) {
-            if (-not $env:SQLAI_SA_PASSWORD)       { $env:SQLAI_SA_PASSWORD = $candidate }
-            if (-not $env:SQLAI_SQLADMIN_PASSWORD) { $env:SQLAI_SQLADMIN_PASSWORD = $candidate }
-            Write-Host "[Resume] Loaded passwords from $PasswordFile" -ForegroundColor DarkGray
+            $env:SQLAI_SA_PASSWORD = $candidate
+            Write-Host "[Resume] Loaded SA password from $PasswordFile" -ForegroundColor DarkGray
         }
     }
 }
 
 if (-not $env:SQLAI_SA_PASSWORD)      { throw 'SQLAI_SA_PASSWORD not set.' }
-if (-not $env:SQLAI_SQLADMIN_PASSWORD) { throw 'SQLAI_SQLADMIN_PASSWORD not set.' }
 
 function Write-Step($msg) {
     Write-Host ""
@@ -118,7 +116,7 @@ if ($status) {
 
 # 2. Wait for SQL to accept connections.
 Write-Step "2/6 Wait for SQL on localhost,$SqlPort"
-& (Join-Path $PSScriptRoot '..\Test-AzureSqlConnection.ps1') -Port $SqlPort -SaPassword $env:SQLAI_SA_PASSWORD -ContainerName $ContainerName
+& (Join-Path $PSScriptRoot '..\diagnostics\Test-AzureSqlConnection.ps1') -Port $SqlPort -SaPassword $env:SQLAI_SA_PASSWORD -ContainerName $ContainerName
 
 # 3. Verify build. Runs BEFORE Warmup so Restart-AiServices can bring
 #    Ollama + Caddy up if they aren't running yet (otherwise Warmup hits
@@ -128,12 +126,12 @@ Write-Step "3/6 Verify-Build"
 
 # 4. Warmup AI models (Ollama + Caddy guaranteed running after step 3).
 Write-Step "4/6 Warmup Ollama models"
-& (Join-Path $PSScriptRoot '..\Warmup-Ai.ps1') -ContainerName $ContainerName
+& (Join-Path $PSScriptRoot '..\demo\Warmup-Ai.ps1') -ContainerName $ContainerName
 
 # 5. Optional: rewind incident state.
 if (-not $SkipReset) {
     Write-Step "5/6 Reset-ForBeat2 (rewind incident state)"
-    & (Join-Path $PSScriptRoot '..\Reset-ForBeat2.ps1') -Server "localhost,$SqlPort" -Password $env:SQLAI_SQLADMIN_PASSWORD
+    & (Join-Path $PSScriptRoot '..\demo\Reset-ForBeat2.ps1') -Server "localhost,$SqlPort" -Password $env:SQLAI_SA_PASSWORD
 } else {
     Write-Step "5/6 Reset-ForBeat2 (skipped)"
 }
@@ -141,7 +139,7 @@ if (-not $SkipReset) {
 # 6. Start the live site.
 if (-not $SkipStart) {
     Write-Step "6/6 Start-LiveSite"
-    & (Join-Path $PSScriptRoot '..\Start-LiveSite.ps1')
+    & (Join-Path $PSScriptRoot '..\demo\Start-LiveSite.ps1')
 } else {
     Write-Step "6/6 Start-LiveSite (skipped)"
 }

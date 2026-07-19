@@ -13,7 +13,7 @@
       3. 02-install-caddy.sh
       4. 03-start-services.sh (initial)
       5. 04-pull-model.sh mxbai-embed-large    (1024-dim embeddings)
-      6. 04-pull-model.sh phi4                 (chat completions, 14B)
+      6. 04-pull-model.sh phi4-mini            (chat completions, 3.8B)
       7. 05-trust-caddy-ca.sh
       8. docker restart (so SQLPAL re-reads the CA trust dir)
       9. 03-start-services.sh (services don't auto-start after restart)
@@ -29,7 +29,7 @@
     Ollama embedding model to pull. Default: mxbai-embed-large.
 
 .PARAMETER ChatModel
-    Ollama chat model to pull. Default: phi4.
+    Ollama chat model to pull. Default: phi4-mini.
 
 .PARAMETER SkipRestart
     Skip the docker restart step (only safe if Caddy CA was already trusted in
@@ -43,7 +43,7 @@ param(
     [string]$ContainerName  = 'azsql-zavalivesite',
     [string]$SkillFolder    = '',  # defaults to $PSScriptRoot if empty
     [string]$EmbeddingModel = 'mxbai-embed-large',
-    [string]$ChatModel      = 'phi4',
+    [string]$ChatModel      = 'phi4-mini',
     [switch]$SkipRestart
 )
 
@@ -164,5 +164,4 @@ Write-Host $probe
 Write-Host ""
 Write-Host "Prereq complete. Now run:" -ForegroundColor Green
 Write-Host "  `$env:SQLAI_SA_PASSWORD = '<sa pwd>'" -ForegroundColor Green
-Write-Host "  `$env:SQLAI_SQLADMIN_PASSWORD = '<sqladmin pwd>'" -ForegroundColor Green
 Write-Host "  .\deploy-prestage.ps1" -ForegroundColor Green

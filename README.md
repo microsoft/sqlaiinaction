@@ -18,11 +18,11 @@ sqlaiinaction/
 │   └── zavahospital/       # Inpatient hospital — SQL Server 2025 + NVIDIA NIM on AKS
 ├── azuresqlcontainer/      # Azure SQL "From Database to Live Site" — container + AI agent in the loop
 │   ├── local/              #   run the whole demo on a laptop (Docker: SQL + Ollama + Caddy, .NET Aspire)
-│   └── azure/              #   lift the same demo to Azure (Hyperscale + Azure OpenAI + APIM + Container Apps)
-├── hyperscale/             # Azure SQL Hyperscale — vector search + AI loan scoring at 12M-row scale
-│   ├── schema/             #   ZavaLendingDB schema + loan narratives (build the DB first)
-│   ├── scripts/            #   demo scripts 01–10 (FTS→vector, DiskANN, named-replica search, AI scoring)
-│   └── loan-scoring-agent/ #   DAB + MCP + Foundry agent that scores loans over the same DB
+│   └── azure/              #   guide (+ reference SQL) for moving the demo to Azure — Hyperscale, Azure OpenAI, optional APIM
+├── hyperscale/             # Azure SQL Hyperscale — vector search + AI loan scoring at scale
+│   ├── build/              #   deploy the AI objects: basedeploy (schema+seed) → narratives → embeddings → vector index → procs
+│   ├── demo/               #   on-stage runner + T-SQL (Narrative Search, DML, AI scoring) and the Foundry agent
+│   └── loan-platform-internal/ #   internal ops console (Narrative Search + AI Loan Scoring pages)
 ├── tools/                  # Shared utilities / tooling for the demos (placeholder — WIP)
 ├── .github/                # Custom Copilot agent + skill the azuresqlcontainer demo discovers
 │   ├── agents/             #   live-site-sql.agent.md
@@ -102,16 +102,18 @@ scoring, so there's no contention.
 - **Workload isolation on Hyperscale:** `VECTOR_DISTANCE`/`VECTOR_SEARCH` (DiskANN, cosine)
   over 12M loans on an 80-vCore Analytics named replica; AI scoring + writes on the primary
 - **FTS → vector:** full-text search fails on natural-language prompts; vector embeddings
-  succeed — the demo shows both side by side
+  succeed
 - **AI scoring in T-SQL:** `sp_invoke_external_rest_endpoint` → Azure OpenAI generates a risk
   narrative referencing the similar loans; decision stored with `HASHBYTES` tamper detection
 - **Agent option:** a loan-scoring agent (DAB + MCP + Foundry) reasons over the same DB
 
-Build the database first with [hyperscale/schema/](hyperscale/schema/), then run the numbered
-scripts in [hyperscale/scripts/](hyperscale/scripts/) (or `scripts/run-demo3.ps1`). See
+Deploy the base database with [hyperscale/build/sql/basedeploy/](hyperscale/build/sql/basedeploy/)
+(`Provision-Hyperscale.ps1` → `Deploy-Base.ps1`), run the numbered build scripts in
+[hyperscale/build/](hyperscale/build/), then drive the demo with
+[hyperscale/demo/Run-LiveDemo.ps1](hyperscale/demo/Run-LiveDemo.ps1). See
 [hyperscale/README.md](hyperscale/README.md) for the full flow. **Prerequisite:** an Azure SQL
-Hyperscale database with an Analytics named replica (the demo assumes that infrastructure
-already exists).
+Hyperscale database (created by `basedeploy`); an Analytics named replica is optional — the
+demo falls back to the primary.
 
 ### `tools` — shared utilities (placeholder)
 
@@ -156,7 +158,7 @@ and on your `PATH` (or otherwise available) before running:
 
 | Tool | Used by | Notes |
 |---|---|---|
-| **`sqlsim.exe`** | `sqlserver2025` + `hyperscale` demos | Batch runner for the `.sql` scripts. Resolve it from `PATH` (`Get-Command sqlsim.exe`) or set `$env:SQLSIM_PATH`. The `azuresqlcontainer` demo bundles its own copy under `local/utilities/`. |
+| **`sqlsim.exe`** | `sqlserver2025` + `hyperscale` demos | Batch runner for the `.sql` scripts. Resolve it from `PATH` (`Get-Command sqlsim.exe`) or set `$env:SQLSIM_PATH`. |
 | **Foundry Local** | `zavacliniq` | Windows model host serving `qwen3-embedding-0.6b` and `phi-4`. See the [Foundry Local docs](https://learn.microsoft.com/azure/ai-foundry/foundry-local/). |
 | **Caddy** + helper scripts | `zavacliniq` | HTTPS reverse proxy in front of Foundry Local (ports 8444/8445), plus `import_caddy_cert.ps1`, `start_caddy.ps1`, and `bootstrap_foundrylocal.py`. This proxy/cert setup lives outside this repo. |
 | **Azure CLI + kubectl** | `zavahospital` | Provision AKS and deploy NIM. Deployment scripts are in [sqlserver2025/zavahospital/build/nvidianim/](sqlserver2025/zavahospital/build/nvidianim/). |

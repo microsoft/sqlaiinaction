@@ -27,9 +27,6 @@
 .PARAMETER SaPassword
     SA password. Default: $env:SQLAI_SA_PASSWORD.
 
-.PARAMETER SqlAdminPassword
-    sqladmin password. Default: $env:SQLAI_SQLADMIN_PASSWORD.
-
 .PARAMETER SqlImage
     SQL image reference. Resolution: -SqlImage, then $env:SQLAI_SQL_IMAGE.
 
@@ -38,7 +35,6 @@
 
 .EXAMPLE
     $env:SQLAI_SA_PASSWORD = '<sa pwd>'
-    $env:SQLAI_SQLADMIN_PASSWORD = '<sqladmin pwd>'
     $env:SQLAI_SQL_IMAGE = '<private-preview-image-from-session-owner>'
     .\Prepare-DemoEnvironment.ps1
 #>
@@ -47,9 +43,7 @@ param(
     [string]$ContainerName = 'azsql-zavalivesite',
     [int]$SqlPort = 14330,
     [securestring]$SaCredential,
-    [securestring]$SqlAdminCredential,
     [string]$SaSecret = $env:SQLAI_SA_PASSWORD,
-    [string]$SqlAdminSecret = $env:SQLAI_SQLADMIN_PASSWORD,
     [string]$SqlImage = '',
     [switch]$SkipStart
 )
@@ -195,20 +189,11 @@ $SaPassword = if ($null -ne $SaCredential) {
     Convert-PasswordInputToPlainText -Value $SaSecret -Prompt 'Enter SA password (SQLAI_SA_PASSWORD)'
 }
 
-$SqlAdminPassword = if ($null -ne $SqlAdminCredential) {
-    Convert-PasswordInputToPlainText -Value $SqlAdminCredential -Prompt 'Enter sqladmin password (SQLAI_SQLADMIN_PASSWORD)'
-} else {
-    Convert-PasswordInputToPlainText -Value $SqlAdminSecret -Prompt 'Enter sqladmin password (SQLAI_SQLADMIN_PASSWORD)'
-}
-
 $SqlImage = Resolve-SqlImage -CurrentValue $SqlImage
 Maybe-PersistSqlImage -ResolvedImage $SqlImage
 
 if ([string]::IsNullOrWhiteSpace($SaPassword)) {
     throw 'SaPassword required. Pass -SaPassword, set $env:SQLAI_SA_PASSWORD, or enter when prompted.'
-}
-if ([string]::IsNullOrWhiteSpace($SqlAdminPassword)) {
-    throw 'SqlAdminPassword required. Pass -SqlAdminPassword, set $env:SQLAI_SQLADMIN_PASSWORD, or enter when prompted.'
 }
 if ([string]::IsNullOrWhiteSpace($SqlImage)) {
     throw 'SqlImage required. Pass -SqlImage, set $env:SQLAI_SQL_IMAGE, or enter when prompted.'
@@ -237,7 +222,6 @@ Invoke-Step -Number 1 -Name 'Build bootstrap (install/detect/provision)' -Action
         -ContainerName $ContainerName `
         -SqlPort $SqlPort `
         -SaPassword $SaPassword `
-        -SqlAdminPassword $SqlAdminPassword `
         -SqlImage $SqlImage
     if ($LASTEXITCODE -ne 0) {
         throw "Build.ps1 exited $LASTEXITCODE"
@@ -247,24 +231,23 @@ Invoke-Step -Number 1 -Name 'Build bootstrap (install/detect/provision)' -Action
 Invoke-Step -Number 2 -Name 'Database reset + pre-stage (drop/recreate + seed)' -Action {
     & "$PSScriptRoot\deploy-prestage.ps1" `
         -Server "localhost,$SqlPort" `
-        -SaPassword $SaPassword `
-        -SqlAdminPassword $SqlAdminPassword
+        -SaPassword $SaPassword
     if ($LASTEXITCODE -ne 0) {
         throw "deploy-prestage.ps1 exited $LASTEXITCODE"
     }
 }
 
 Invoke-Step -Number 3 -Name 'Rewind to pre-Beat-1 state' -Action {
-    & "$PSScriptRoot\..\Reset-ForBeat2.ps1" `
+    & "$PSScriptRoot\..\demo\Reset-ForBeat2.ps1" `
         -Server "localhost,$SqlPort" `
-        -Password $SqlAdminPassword
+        -Password $SaPassword
     if ($LASTEXITCODE -ne 0) {
         throw "Reset-ForBeat2.ps1 exited $LASTEXITCODE"
     }
 }
 
 Invoke-Step -Number 4 -Name 'Warm AI models' -Action {
-    & "$PSScriptRoot\..\Warmup-Ai.ps1" -ContainerName $ContainerName
+    & "$PSScriptRoot\..\demo\Warmup-Ai.ps1" -ContainerName $ContainerName
     if ($LASTEXITCODE -ne 0) {
         throw "Warmup-Ai.ps1 exited $LASTEXITCODE"
     }
@@ -286,10 +269,10 @@ if ($SkipStart) {
 } else {
     Invoke-Step -Number 6 -Name 'Start LiveSite (AppHost + DAB + web)' -Action {
         # Ensure Start-LiveSite has the SQL credentials/context it expects.
-        $env:SQLAI_SQLADMIN_PASSWORD = $SqlAdminPassword
-        $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sqladmin;Password=$SqlAdminPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
+        $env:SQLAI_SA_PASSWORD = $SaPassword
+        $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sa;Password=$SaPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
-        & "$PSScriptRoot\..\Start-LiveSite.ps1"
+        & "$PSScriptRoot\..\demo\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {
             throw "Start-LiveSite.ps1 exited $LASTEXITCODE"
         }
@@ -298,4 +281,4 @@ if ($SkipStart) {
 
 Write-Host "`nEnvironment prep complete." -ForegroundColor Green
 Write-Host 'Browser: http://localhost:8080' -ForegroundColor DarkGray
-Write-Host 'Optional smoke: .\Test-AgentPath.ps1 -WithReset' -ForegroundColor DarkGray
+Write-Host 'Optional smoke: .\diagnostics\Test-AgentPath.ps1 -WithReset' -ForegroundColor DarkGray

@@ -3,15 +3,29 @@
     Pulls and runs a SQL Server / Azure SQL container. No SQL connectivity test.
 
 .DESCRIPTION
-     1. Verifies docker is installed and resolves the image to pull.
-     2. If the image is already present locally, reuses it and skips auth/pull.
-     3. Otherwise, if the image is hosted on an *.azurecr.io registry, performs
-         ACR login via the current `az` token (`az login` required, AcrPull on
-         the registry required). Other registries (e.g. mcr.microsoft.com) need
+    Idempotent by default — it never disturbs a healthy container:
+      * Container already running   -> does nothing.
+      * Container exists but stopped -> `docker start` (no recreate, no data loss).
+      * Container missing           -> creates it (auth + pull as needed, run).
+
+    Recreate / image refresh are explicit, because both are destructive:
+      * -Recreate (alias -Force) removes the container and runs a fresh one from
+        the local image (use to move ports or reset state; keeps the image).
+      * -Pull removes the container AND the local image, then re-pulls fresh and
+        runs — a deterministic re-download, not a "tag up to date" skip. This is
+        how you pick up an updated preview image; a running container never
+        auto-updates.
+
+    On the create/recreate path it:
+      1. Verifies docker is installed and resolves the image.
+      2. Removes the existing container (recreate path) via
+         Remove-AzureSqlContainer.ps1 — and, with -Pull, the local image too.
+      3. Reuses the local image, or (missing / -Pull) authenticates and pulls:
+         the Azure SQL preview registry uses a token `docker login` from a local
+         creds file (-RegistryCredsFile); other *.azurecr.io registries use
+         `az acr login` (AAD); public registries (e.g. mcr.microsoft.com) need
          no auth.
-     4. Pulls the image when not already local.
-    4. Removes any existing container named -ContainerName.
-    5. Runs the container detached on -Port (default 1433).
+      4. Runs the container detached on -Port (default 14330).
 
     Use Test-AzureSqlConnection.ps1 separately to validate SQL is up.
 
@@ -19,24 +33,29 @@
     Full image reference. Resolution order:
       1. -Image parameter value if non-empty
       2. $env:SQLAI_SQL_IMAGE if set
-      3. Error out (no built-in default — see notes below)
+      3. Default: the Azure SQL Database preview container
+         'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io/azure-sql/db-dev:latest'
 
-    Examples:
-      -Image 'mcr.microsoft.com/mssql/server:2025-latest'
-            -Image '<private-preview-image-from-session-owner>'
-    Or set $env:SQLAI_SQL_IMAGE once for the session.
+    The preview registry needs a token `docker login` (see -RegistryCredsFile);
+    the sign-in + pull steps and onboarding creds are documented at:
+      https://microsoft.github.io/azure-sql-database-container/getting-started.html
 
-    The original SQL and AI for Developers in Action demo was authored against an Azure SQL preview image
-    hosted in a private Microsoft ACR ('sqlbuilds.azurecr.io'). If you do not
-    have access to that registry, use the public SQL Server 2025 image
-    ('mcr.microsoft.com/mssql/server:2025-latest') — see the SQL and AI for Developers in Action README
-    for the SQL-2025-vs-Azure-SQL-preview notes.
+    To run against the public SQL Server 2025 container instead:
+      -Image 'mcr.microsoft.com/mssql/server:2025-latest'   (public, no auth)
+
+.PARAMETER RegistryCredsFile
+    Path to the token creds file for the Azure SQL preview registry (two lines:
+    "Username: <user>" and "Password: <token>"). Resolution: -RegistryCredsFile >
+    $env:SQLAI_ACR_CREDS_FILE > c:\temp\azuesqldeveloperpreviewcreds.txt. Read at
+    run time, never written into the repo; the password is piped to
+    `docker login --password-stdin`.
 
 .PARAMETER ContainerName
     Docker container name. Default: azsql-zavalivesite.
 
 .PARAMETER Port
-    Host port to bind 1433 to. Default: 1433.
+    Host port to bind the container's SQL (1433) to. Default: 14330
+    (avoids colliding with a local Windows SQL Server on 1433).
 
 .PARAMETER SaPassword
     SA password for the container.
@@ -51,6 +70,24 @@
       off            — never request a GPU. Ollama runs CPU-only.
     Requires Docker Desktop with WSL2 GPU support and nvidia-container-toolkit
     in the WSL distro when `on` (or `auto` with a GPU detected).
+
+.PARAMETER Recreate
+    Remove an existing container and run a fresh one from the local image, even
+    if it is already running. Use to move ports or reset state. Alias: -Force.
+
+.PARAMETER Pull
+    Force a fresh image: remove the container AND the local image, then
+    `docker pull` (a real re-download, not a "tag is up to date" skip) and run.
+    This is how you deterministically pick up an updated preview image.
+    Implies -Recreate.
+
+.EXAMPLE
+    # Everyday start — running? leave it. stopped? start it. missing? create it.
+    .\Start-AzureSqlContainer.ps1
+
+.EXAMPLE
+    # Pick up a newer preview image (pull + recreate):
+    .\Start-AzureSqlContainer.ps1 -Pull
 
 .EXAMPLE
     $env:SQLAI_SQL_IMAGE = 'mcr.microsoft.com/mssql/server:2025-latest'
@@ -68,40 +105,99 @@
 param(
     [string]$Image = '',
     [string]$ContainerName = 'azsql-zavalivesite',
-    [int]$Port = 1433,
+    [int]$Port = 14330,
     [string]$SaPassword = $env:SQLAI_SA_PASSWORD,
     [ValidateSet('auto','on','off')]
-    [string]$Gpu = 'auto'
+    [string]$Gpu = 'auto',
+    # Recreate the container even if one already exists (remove + run fresh from
+    # the local image). Use to move ports or reset state. Alias: -Force.
+    [Alias('Force')]
+    [switch]$Recreate,
+    # Pull the image first (refresh :latest) and recreate. This is how you pick
+    # up an updated preview image. Implies -Recreate.
+    [switch]$Pull,
+    # Token credentials file for the Azure SQL preview registry (lines
+    # "Username: ..." / "Password: ..."). Never committed to the repo. Override
+    # with -RegistryCredsFile or $env:SQLAI_ACR_CREDS_FILE.
+    [string]$RegistryCredsFile = ''
 )
 
 $ErrorActionPreference = 'Stop'
 
-if ([string]::IsNullOrEmpty($SaPassword)) {
-    throw 'SaPassword required. Pass -SaPassword or set $env:SQLAI_SA_PASSWORD.'
-}
+# The SA password is only needed when we actually (re)create the container; the
+# no-op / start paths don't need it. Resolve-SaPassword (below) prompts lazily.
 
-# --- Resolve image (param > env var > error) ---------------------------------
+# --- Resolve the registry creds file (param > env var > default path) --------
+if (-not $RegistryCredsFile) { $RegistryCredsFile = $env:SQLAI_ACR_CREDS_FILE }
+if (-not $RegistryCredsFile) { $RegistryCredsFile = 'c:\temp\azuesqldeveloperpreviewcreds.txt' }
+
+# --- Resolve image (param > env var > Azure SQL preview default) -------------
+# Default is the Azure SQL Database preview container. Sign-in + pull steps and
+# the onboarding token credentials come from the preview docs:
+#   https://microsoft.github.io/azure-sql-database-container/getting-started.html
 if (-not $Image) { $Image = $env:SQLAI_SQL_IMAGE }
-if (-not $Image) {
-    throw @"
-No SQL image specified. Pass -Image or set `$env:SQLAI_SQL_IMAGE.
-Examples:
-  -Image 'mcr.microsoft.com/mssql/server:2025-latest'              # public, no auth
-  -Image 'sqlbuilds.azurecr.io/mssql-p-adhoc/.../developer-edition:<tag>'   # private Microsoft ACR
-See the SQL and AI for Developers in Action README for the differences between the Azure SQL preview
-container and the public SQL Server 2025 container.
-"@
-}
+if (-not $Image) { $Image = 'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io/azure-sql/db-dev:latest' }
 
-# --- Decide whether ACR login is required ------------------------------------
+# --- Decide how to authenticate to the registry -----------------------------
 $registry = ($Image -split '/', 2)[0]
-$needsAcrLogin = $registry -like '*.azurecr.io'
+# The Azure SQL preview registry uses TOKEN auth (docker login -u/-p from the
+# onboarding creds file), NOT AAD `az acr login`.
+$previewRegistry   = 'sqldbpreview-dpgaeqhmgphzd4bk.azurecr.io'
+$isPreviewRegistry = $registry -ieq $previewRegistry
+$needsAcrLogin     = ($registry -like '*.azurecr.io') -and (-not $isPreviewRegistry)
 
 function Assert-Command {
     param([string]$Name)
     if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
         throw "Required command '$Name' not found in PATH."
     }
+}
+
+function Resolve-SaPassword {
+    # Return the SA password, prompting (masked) only if none was supplied. Only
+    # called on the create/recreate path — a running container is left untouched.
+    param([string]$Current)
+    if (-not [string]::IsNullOrEmpty($Current)) { return $Current }
+    Write-Host "No SA password provided (-SaPassword / `$env:SQLAI_SA_PASSWORD not set)." -ForegroundColor Yellow
+    $secure = Read-Host -AsSecureString 'Enter an SA password for the SQL container (min 8 chars: upper, lower, digit, symbol)'
+    $pw = [System.Net.NetworkCredential]::new('', $secure).Password
+    if ([string]::IsNullOrEmpty($pw)) { throw 'SA password is required.' }
+    # Export so downstream steps (Test-AzureSqlConnection, deploy) reuse it.
+    $env:SQLAI_SA_PASSWORD = $pw
+    Write-Host "SA password captured and exported to `$env:SQLAI_SA_PASSWORD for this session." -ForegroundColor DarkGray
+    return $pw
+}
+
+function Connect-PreviewRegistry {
+    # Token login for the Azure SQL preview ACR. Reads Username/Password from a
+    # local creds file (from the preview onboarding — see the docs URL above) and
+    # pipes the password via --password-stdin so the secret never lands on the
+    # command line, in shell history, or in this repo.
+    param(
+        [Parameter(Mandatory)][string]$Registry,
+        [Parameter(Mandatory)][string]$CredsFile
+    )
+    if (-not (Test-Path -LiteralPath $CredsFile)) {
+        throw @"
+Registry credentials file not found: $CredsFile
+Create it with two lines (from the Azure SQL preview onboarding):
+  Username: <token username>
+  Password: <token password>
+Docs: https://microsoft.github.io/azure-sql-database-container/getting-started.html
+Override the path with -RegistryCredsFile or `$env:SQLAI_ACR_CREDS_FILE.
+"@
+    }
+    $u = $null; $p = $null
+    foreach ($line in Get-Content -LiteralPath $CredsFile) {
+        if     ($line -match '^\s*Username\s*[:=]\s*(.+?)\s*$') { $u = $Matches[1] }
+        elseif ($line -match '^\s*Password\s*[:=]\s*(.+?)\s*$') { $p = $Matches[1] }
+    }
+    if ([string]::IsNullOrWhiteSpace($u) -or [string]::IsNullOrWhiteSpace($p)) {
+        throw "Could not parse 'Username'/'Password' lines from $CredsFile."
+    }
+    # --password-stdin: the secret is piped in, never passed as an argument.
+    $p | docker login $Registry -u $u --password-stdin | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "docker login failed for $Registry (check the creds file)." }
 }
 
 function Initialize-Docker {
@@ -150,45 +246,101 @@ Write-Host "=== Pre-flight checks ===" -ForegroundColor Cyan
 Initialize-Docker
 Write-Host "docker : $((docker --version))"
 
-$localImagePresent = (docker image inspect $Image 2>$null | Out-String).Trim()
-$useLocalImage = -not [string]::IsNullOrWhiteSpace($localImagePresent)
+# --- Idempotent by default: never disturb a running container ---------------
+# Inspect the named container's state up front. Without -Recreate / -Pull:
+#   running  -> do nothing        stopped -> start it        missing -> create
+$state     = docker inspect -f '{{.State.Running}}' $ContainerName 2>$null
+$exists    = ($LASTEXITCODE -eq 0)
+$isRunning = $exists -and ("$state".Trim() -eq 'true')
+$wantRecreate = [bool]$Recreate -or [bool]$Pull
 
-if ($useLocalImage) {
+if ($exists -and -not $wantRecreate) {
+    if ($isRunning) {
+        Write-Host "`nContainer '$ContainerName' is already running — leaving it as-is." -ForegroundColor Green
+        Write-Host "  Pick up a newer image:  -Pull       Rebuild from local image:  -Recreate" -ForegroundColor DarkGray
+    }
+    else {
+        Write-Host "`nContainer '$ContainerName' exists but is stopped — starting it (no recreate)." -ForegroundColor Yellow
+        docker start $ContainerName | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "docker start failed for '$ContainerName'." }
+    }
+    $mapped = docker port $ContainerName 1433 2>$null | Select-Object -First 1
+    Write-Host "Container '$ContainerName' is up (mapped: $mapped, user: sa)." -ForegroundColor Green
+    Write-Host "Next: .\diagnostics\Test-AzureSqlConnection.ps1   (reads `$env:SQLAI_SA_PASSWORD)"
+    return
+}
+
+# From here we are creating (missing) or recreating (-Recreate / -Pull).
+
+# --- Remove first on the recreate path --------------------------------------
+# -Recreate: remove the container, keep the local image (reuse it).
+# -Pull    : remove the container AND the local image, so the pull below is a
+#            real re-download (docker won't re-fetch an image it already has).
+$removeScript = Join-Path $PSScriptRoot 'Remove-AzureSqlContainer.ps1'
+if ($exists) {
+    if (Test-Path $removeScript) {
+        $what = if ($Pull) { 'container + image' } else { 'container' }
+        Write-Host "`nRecreating '$ContainerName' — removing the old $what first..." -ForegroundColor Yellow
+        & $removeScript -ContainerName $ContainerName -RemoveImage:$Pull
+    }
+    else {
+        Write-Host "`nRemoving existing container '$ContainerName' (removal script not found)..." -ForegroundColor Yellow
+        docker rm -f $ContainerName | Out-Host
+        if ($Pull) { docker rmi $Image 2>$null | Out-Host }
+    }
+}
+elseif ($Pull) {
+    # No container to remove, but -Pull asked: drop the local image (if present)
+    # so the pull below fetches it fresh.
+    docker image inspect $Image *>$null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "`n-Pull: removing local image to force a fresh download..." -ForegroundColor Yellow
+        docker rmi $Image 2>$null | Out-Host
+    }
+}
+
+# --- Pull the image unless it's already local (it won't be after a -Pull) ----
+docker image inspect $Image *>$null
+$imageLocal = ($LASTEXITCODE -eq 0)
+
+if ($imageLocal) {
     Write-Host "Image already exists locally; skipping registry login and pull." -ForegroundColor Green
 }
-
-if (-not $useLocalImage -and $needsAcrLogin) {
-    Assert-Command az
-    Write-Host "az     : $((az version --output tsv --query '\"azure-cli\"' 2>$null))"
-
-    Write-Host "`n=== Verify az login ===" -ForegroundColor Cyan
-    $acct = az account show --output json 2>$null | ConvertFrom-Json
-    if (-not $acct) { throw "Not signed in to Azure. Run 'az login' first." }
-    Write-Host ("Subscription: {0} ({1})" -f $acct.name, $acct.id)
-    Write-Host ("User        : {0}" -f $acct.user.name)
-
-    Write-Host "`n=== ACR login ===" -ForegroundColor Cyan
-    $acrName = ($registry -split '\.')[0]
-    az acr login -n $acrName | Out-Host
-    if ($LASTEXITCODE -ne 0) {
-        throw "az acr login failed for '$acrName'. Ensure your account has AcrPull on that registry and VPN/network access is available."
+else {
+    if ($isPreviewRegistry) {
+        Write-Host "`n=== Registry login (Azure SQL preview) ===" -ForegroundColor Cyan
+        Write-Host "Registry: $registry (token login from $RegistryCredsFile)" -ForegroundColor DarkGray
+        Connect-PreviewRegistry -Registry $registry -CredsFile $RegistryCredsFile
     }
-} elseif (-not $useLocalImage) {
-    Write-Host "Registry '$registry' is public — skipping ACR / az login." -ForegroundColor DarkGray
-}
+    elseif ($needsAcrLogin) {
+        Assert-Command az
+        Write-Host "az     : $((az version --output tsv --query '\"azure-cli\"' 2>$null))"
 
-if (-not $useLocalImage) {
+        Write-Host "`n=== Verify az login ===" -ForegroundColor Cyan
+        $acct = az account show --output json 2>$null | ConvertFrom-Json
+        if (-not $acct) { throw "Not signed in to Azure. Run 'az login' first." }
+        Write-Host ("Subscription: {0} ({1})" -f $acct.name, $acct.id)
+        Write-Host ("User        : {0}" -f $acct.user.name)
+
+        Write-Host "`n=== ACR login ===" -ForegroundColor Cyan
+        $acrName = ($registry -split '\.')[0]
+        az acr login -n $acrName | Out-Host
+        if ($LASTEXITCODE -ne 0) {
+            throw "az acr login failed for '$acrName'. Ensure your account has AcrPull on that registry and VPN/network access is available."
+        }
+    }
+    else {
+        Write-Host "Registry '$registry' is public — skipping ACR / az login." -ForegroundColor DarkGray
+    }
+
     Write-Host "`n=== Pulling image ===" -ForegroundColor Cyan
     Write-Host "Image: $Image"
     docker pull $Image | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "docker pull failed." }
 }
 
-$existing = docker ps -a --filter "name=^/$ContainerName$" --format '{{.ID}}'
-if ($existing) {
-    Write-Host "`nRemoving existing container '$ContainerName' ($existing)..." -ForegroundColor Yellow
-    docker rm -f $ContainerName | Out-Host
-}
+# SA password is only needed now that we're actually creating the container.
+$SaPassword = Resolve-SaPassword -Current $SaPassword
 
 Write-Host "`n=== Running container '$ContainerName' on port $Port ===" -ForegroundColor Cyan
 $baseRunArgs = @(
@@ -271,6 +423,6 @@ if ($gpuFellBack) {
     Write-Host "NOTE: container is up but Ollama is on CPU. Fix the GPU prereqs and re-run with -Gpu on before stage." -ForegroundColor Yellow
 }
 
-Write-Host "`nContainer '$ContainerName' started on localhost,$Port (sa / $SaPassword)." -ForegroundColor Green
-Write-Host "Next: .\Test-AzureSqlConnection.ps1 -Port $Port -SaPassword $SaPassword"
-Write-Host "Stop: docker rm -f $ContainerName"
+Write-Host "`nContainer '$ContainerName' started on localhost,$Port (user: sa)." -ForegroundColor Green
+Write-Host "Next: .\diagnostics\Test-AzureSqlConnection.ps1 -Port $Port   (reads `$env:SQLAI_SA_PASSWORD)"
+Write-Host "Remove: .\container\Remove-AzureSqlContainer.ps1"

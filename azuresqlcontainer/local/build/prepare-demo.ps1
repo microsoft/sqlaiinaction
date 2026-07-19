@@ -36,10 +36,6 @@
 .PARAMETER SaPassword
     SA password. Resolution: -SaPassword, SQLAI_SA_PASSWORD, then prompt.
 
-.PARAMETER SqlAdminPassword
-    sqladmin password. Resolution: -SqlAdminPassword, SQLAI_SQLADMIN_PASSWORD,
-    then prompt.
-
 .PARAMETER PasswordFile
     Optional local password file. If provided and one or both passwords are
     missing, the script reads the next line after the marker:
@@ -61,7 +57,6 @@ param(
     [string]$SqlImage = '',
     [string]$SqlImageFile = $env:SQLAI_SQL_IMAGE_FILE,
     [string]$SaPassword = $env:SQLAI_SA_PASSWORD,
-    [string]$SqlAdminPassword = $env:SQLAI_SQLADMIN_PASSWORD,
     [string]$PasswordFile = $env:SQLAI_PASSWORD_FILE,
     [switch]$SkipStart
 )
@@ -276,21 +271,12 @@ if ([string]::IsNullOrWhiteSpace($SqlImage)) {
     throw 'SqlImage required. Pass -SqlImage, set SQLAI_SQL_IMAGE, or provide -SqlImageFile.'
 }
 
-if (([string]::IsNullOrWhiteSpace($SaPassword) -or [string]::IsNullOrWhiteSpace($SqlAdminPassword)) -and -not [string]::IsNullOrWhiteSpace($PasswordFile)) {
-    $filePwd = Get-PasswordFromFile -Path $PasswordFile
-    if ([string]::IsNullOrWhiteSpace($SaPassword)) {
-        $SaPassword = $filePwd
-    }
-    if ([string]::IsNullOrWhiteSpace($SqlAdminPassword)) {
-        $SqlAdminPassword = $filePwd
-    }
+if ([string]::IsNullOrWhiteSpace($SaPassword) -and -not [string]::IsNullOrWhiteSpace($PasswordFile)) {
+    $SaPassword = Get-PasswordFromFile -Path $PasswordFile
 }
 
 if ([string]::IsNullOrWhiteSpace($SaPassword)) {
     $SaPassword = Read-SecretAsPlainText -Prompt 'Enter SA password (SQLAI_SA_PASSWORD)'
-}
-if ([string]::IsNullOrWhiteSpace($SqlAdminPassword)) {
-    $SqlAdminPassword = Read-SecretAsPlainText -Prompt 'Enter sqladmin password (SQLAI_SQLADMIN_PASSWORD)'
 }
 
 $server = "localhost,$SqlPort"
@@ -336,23 +322,22 @@ Write-Step -Number 7 -Name 'Deploy pre-stage schema and data'
 Invoke-WithRetry -Name 'deploy-prestage.ps1' -MaxAttempts 3 -DelaySeconds 8 -Action {
     & "$PSScriptRoot\deploy-prestage.ps1" `
         -Server $server `
-        -SaPassword $SaPassword `
-        -SqlAdminPassword $SqlAdminPassword
+        -SaPassword $SaPassword
     if ($LASTEXITCODE -ne 0) {
         throw "deploy-prestage.ps1 exited $LASTEXITCODE"
     }
 }
 
 Write-Step -Number 8 -Name 'Reset to pre-Beat-1 state'
-& "$PSScriptRoot\..\Reset-ForBeat2.ps1" `
+& "$PSScriptRoot\..\demo\Reset-ForBeat2.ps1" `
     -Server $server `
-    -Password $SqlAdminPassword
+    -Password $SaPassword
 if ($LASTEXITCODE -ne 0) {
     throw "Reset-ForBeat2.ps1 exited $LASTEXITCODE"
 }
 
 Write-Step -Number 9 -Name 'Warm AI models'
-& "$PSScriptRoot\..\Warmup-Ai.ps1" -ContainerName $ContainerName
+& "$PSScriptRoot\..\demo\Warmup-Ai.ps1" -ContainerName $ContainerName
 if ($LASTEXITCODE -ne 0) {
     throw "Warmup-Ai.ps1 exited $LASTEXITCODE"
 }
@@ -372,11 +357,11 @@ if ($SkipStart) {
 }
 else {
     Write-Step -Number 11 -Name 'Start LiveSite (AppHost + DAB + web)'
-    $env:SQLAI_SQLADMIN_PASSWORD = $SqlAdminPassword
-    $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sqladmin;Password=$SqlAdminPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
+    $env:SQLAI_SA_PASSWORD = $SaPassword
+    $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sa;Password=$SaPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
     Invoke-WithRetry -Name 'Start-LiveSite.ps1' -MaxAttempts 2 -DelaySeconds 5 -Action {
-        & "$PSScriptRoot\..\Start-LiveSite.ps1"
+        & "$PSScriptRoot\..\demo\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {
             throw "Start-LiveSite.ps1 exited $LASTEXITCODE"
         }
@@ -385,4 +370,4 @@ else {
 
 Write-Host "`nEnvironment prep complete." -ForegroundColor Green
 Write-Host 'Browser: http://localhost:8080' -ForegroundColor DarkGray
-Write-Host 'Optional smoke: .\Test-AgentPath.ps1 -WithReset' -ForegroundColor DarkGray
+Write-Host 'Optional smoke: .\diagnostics\Test-AgentPath.ps1 -WithReset' -ForegroundColor DarkGray

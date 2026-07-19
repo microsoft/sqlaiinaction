@@ -3,62 +3,45 @@
     Pre-stage deployment for SQL and AI for Developers in Action demo against the Azure SQL container.
 
 .DESCRIPTION
-    Runs the one-time sa bootstrap (creates sqladmin sysadmin login) and then
-    deploys 00 -> 04 against localhost,1434 as sqladmin so the zavalivesitedb database
-    is ready for the on-stage scripts (05 -> 08).
+    Deploys 00 -> 04 against localhost,14330 as sa so the zavalivesitedb database
+    is ready for the on-stage scripts (05 -> 07). Everything connects as sa —
+    there is no separate login to create. On the Azure SQL Database engine sa is
+    the server admin, and it does not support creating a sysadmin login the way
+    box SQL Server does.
 
-    Idempotent: 00_setup.sql drops + recreates zavalivesitedb each run; bootstrap is
-    safe to re-run. Use -SkipBootstrap on subsequent runs to keep using the
-    sqladmin login without touching sa.
+    Idempotent: 00_setup.sql drops + recreates zavalivesitedb each run.
 
 .PARAMETER Server
-    Server to connect to. Default: localhost,1434
+    Server to connect to. Default: localhost,14330
 
 .PARAMETER SaPassword
-    Password for sa. Only used by the bootstrap step.
+    Password for sa (the only login used).
     Default: value of $env:SQLAI_SA_PASSWORD. Required.
 
-.PARAMETER SqlAdminPassword
-    Password for sqladmin.
-    Default: value of $env:SQLAI_SQLADMIN_PASSWORD. Required.
-
-.PARAMETER SkipBootstrap
-    Skip the sa bootstrap step. Use after the very first deploy.
-
 .PARAMETER IncludeOnStage
-    Also run 05 -> 08 (the on-stage scripts). Default: false. The demo flow
-    expects 05 -> 08 to be run live in VS Code, not pre-staged.
+    Also run 05 -> 07 (the on-stage scripts). Default: false. The demo flow
+    expects 05 -> 07 to be run live in VS Code, not pre-staged.
 
 .EXAMPLE
     $env:SQLAI_SA_PASSWORD = '<sa pwd>'
-    $env:SQLAI_SQLADMIN_PASSWORD = '<sqladmin pwd>'
     .\deploy-prestage.ps1
-    # First run: bootstraps sqladmin, deploys 00 -> 04.
-
-.EXAMPLE
-    .\deploy-prestage.ps1 -SkipBootstrap
-    # Subsequent runs: skips sa, redeploys 00 -> 04 as sqladmin.
+    # Deploys 00 -> 04 as sa.
 #>
 [CmdletBinding()]
 param(
     [string]$Server = 'localhost,14330',
     [string]$SaPassword = $env:SQLAI_SA_PASSWORD,
-    [string]$SqlAdminPassword = $env:SQLAI_SQLADMIN_PASSWORD,
-    [switch]$SkipBootstrap,
     [switch]$IncludeOnStage
 )
 
 $ErrorActionPreference = 'Stop'
 
-if (-not $SkipBootstrap -and [string]::IsNullOrEmpty($SaPassword)) {
+if ([string]::IsNullOrEmpty($SaPassword)) {
     throw 'SaPassword required. Pass -SaPassword or set $env:SQLAI_SA_PASSWORD.'
-}
-if ([string]::IsNullOrEmpty($SqlAdminPassword)) {
-    throw 'SqlAdminPassword required. Pass -SqlAdminPassword or set $env:SQLAI_SQLADMIN_PASSWORD.'
 }
 
 $sqlDir = Join-Path $PSScriptRoot 'sqlscripts'              # build/ deploy scripts (00-04, bootstrap)
-$demoSqlDir = Join-Path $PSScriptRoot '..\sqlscripts'       # on-stage scripts (05-07) live with the demo set
+$demoSqlDir = Join-Path $PSScriptRoot '..\demo\sqlscripts'  # on-stage scripts (05-07) live with the demo set
 if (-not (Test-Path $sqlDir)) {
     throw "SQL scripts directory not found: $sqlDir"
 }
@@ -88,21 +71,9 @@ function Invoke-SqlScript {
     Write-Host "    OK ($([int]$sw.Elapsed.TotalSeconds)s)" -ForegroundColor Green
 }
 
-# --- Step 1: sa bootstrap (creates sqladmin) ---
-if (-not $SkipBootstrap) {
-    Write-Host "Step 1: sa bootstrap (one-time)" -ForegroundColor Yellow
-    # _bootstrap_login.sql references $(SqlAdminPassword); pass it via sqlcmd -v.
-    & sqlcmd -S $Server -d master -U 'sa' -P $SaPassword -C -b `
-             -v "SqlAdminPassword=$SqlAdminPassword" `
-             -i (Join-Path $sqlDir '_bootstrap_login.sql') | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw "bootstrap failed (exit $LASTEXITCODE)" }
-} else {
-    Write-Host "Step 1: SKIPPED (-SkipBootstrap)" -ForegroundColor DarkYellow
-}
-
-# --- Step 2: pre-stage scripts as sqladmin ---
+# --- Deploy the pre-stage scripts as sa ---
 Write-Host ""
-Write-Host "Step 2: deploying 00 -> 04 as sqladmin" -ForegroundColor Yellow
+Write-Host "Deploying 00 -> 04 as sa" -ForegroundColor Yellow
 
 $prestage = @(
     '00_setup.sql',
@@ -119,13 +90,13 @@ $prestage = @(
 foreach ($script in $prestage) {
     $db = if ($script -eq '00_setup.sql') { 'master' } else { 'zavalivesitedb' }
     Invoke-SqlScript -Path (Join-Path $sqlDir $script) `
-                     -User 'sqladmin' -Password $SqlAdminPassword -Database $db
+                     -User 'sa' -Password $SaPassword -Database $db
 }
 
 # --- Step 3 (optional): on-stage scripts ---
 if ($IncludeOnStage) {
     Write-Host ""
-    Write-Host "Step 3: deploying 05 -> 07 as sqladmin (-IncludeOnStage)" -ForegroundColor Yellow
+    Write-Host "Deploying 05 -> 07 as sa (-IncludeOnStage)" -ForegroundColor Yellow
     $onstage = @(
         '05_create_incident.sql',
         '06_hybrid_search.sql',
@@ -133,10 +104,10 @@ if ($IncludeOnStage) {
     )
     foreach ($script in $onstage) {
         Invoke-SqlScript -Path (Join-Path $demoSqlDir $script) `
-                         -User 'sqladmin' -Password $SqlAdminPassword -Database 'zavalivesitedb'
+                         -User 'sa' -Password $SaPassword -Database 'zavalivesitedb'
     }
 }
 
 Write-Host ""
 Write-Host "Pre-stage deployment complete." -ForegroundColor Green
-Write-Host "Connection going forward: $Server / sqladmin / <password from `$env:SQLAI_SQLADMIN_PASSWORD> / TrustServerCertificate=Yes" -ForegroundColor Gray
+Write-Host "Connection going forward: $Server / sa / <password from `$env:SQLAI_SA_PASSWORD> / TrustServerCertificate=Yes" -ForegroundColor Gray
