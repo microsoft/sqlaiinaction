@@ -371,17 +371,16 @@ $env:SQLAI_SQL_IMAGE = '<private-preview-image-from-session-owner>'
 # Public fallback path (not feature-identical for all scripts):
 # $env:SQLAI_SQL_IMAGE = 'mcr.microsoft.com/mssql/server:2025-latest'
 
-# Required — no defaults. Used by Build.ps1, deploy-prestage.ps1,
-# Start-AzureSqlContainer.ps1, Generate-Mitigation.ps1, Insert-Incident.ps1,
-# Reset-Incident.ps1, Reset-ForBeat2.ps1, Verify-Build.ps1,
-# Test-AzureSqlConnection.ps1, Prepare-DemoEnvironment.ps1. Pick strong values — no demo
-# defaults are baked into the scripts.
-$env:SQLAI_SA_PASSWORD       = '<sa password>'           # SQL container SA
-$env:SQLAI_SQLADMIN_PASSWORD = '<sqladmin password>'     # app login the demo uses
+# Required — no default. The demo connects as sa everywhere (on the Azure SQL
+# Database engine sa is the server admin; there is no separate sqladmin login).
+# Used by Build.ps1, deploy-prestage.ps1, Start-AzureSqlContainer.ps1, the demo
+# helpers, Verify-Build.ps1, Test-AzureSqlConnection.ps1, and
+# Prepare-DemoEnvironment.ps1. Pick a strong value — no demo default is baked in.
+$env:SQLAI_SA_PASSWORD = '<sa password>'           # SQL container SA
 
 # Required by the Aspire AppHost (dotnet run apphost.cs) and Start-LiveSite.ps1.
-# Must match the sqladmin password above.
-$env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sqladmin;Password=$env:SQLAI_SQLADMIN_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
+# Must match the SA password above.
+$env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sa;Password=$env:SQLAI_SA_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
 
 .\build\Prepare-DemoEnvironment.ps1
 # Cold run: ~12-15 min (image pull + Ollama model pull + corpus embed + dotnet build)

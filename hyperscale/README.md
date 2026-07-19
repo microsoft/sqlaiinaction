@@ -51,13 +51,14 @@ ZavaFin's underwriters have outgrown full-text search and manual scoring. The fi
 
 ## Prerequisite
 
-**Complete [Act 1 (Migrate)](../migrate/) first.** It deploys `ZavaLendingDB` on Azure SQL
-Hyperscale with the schema and seed data this act requires — `Applicants`, `LoanHistory`,
-`LoanApplications`, and a `LoanDecisions` table Act 1 leaves empty *on purpose* for Act 3 to
-fill. This act does **not** create or seed base data; it only adds AI objects on top of the
-migrated database.
+**Deploy the base `ZavaLendingDB` first** with [build/sql/basedeploy/](build/sql/basedeploy/) —
+`Provision-Hyperscale.ps1` creates the Hyperscale database, then `Deploy-Base.ps1` loads the
+schema and seed data this act requires: `Applicants`, `LoanHistory`, `LoanApplications`, and a
+`LoanDecisions` table left empty *on purpose* for Act 3 to fill. (If the database already
+arrived via a migration, the base objects are already there — skip this.) This act does **not**
+create or seed base data; it only adds AI objects on top.
 
-**Act 2 (Scale) is optional** — the runnable demo operates on the ~100-row representative
+**A large-scale build is optional** — the runnable demo operates on the ~100-row representative
 `LoanHistory` set, so it works on any service tier and does not need the 192-vCore scale. See
 [build/README.md](build/README.md) for the full prerequisite list.
 
@@ -108,17 +109,16 @@ populated `ZavaLendingDB` from **Act 1**). High level:
 
 ---
 
-## Walkthrough — run the two capabilities
+## Demo — run the two capabilities
 
-With the objects deployed, work through it in two parts:
+With the objects deployed, present it in two parts:
 
 1. **T-SQL** — reset, then Narrative Search (semantic search, optionally on the named
-   replica), DML on the vector-indexed table, legacy vs `WITH APPROXIMATE`, and executing AI
-   scoring end to end.
+   replica), DML on the vector-indexed table, and executing AI scoring end to end.
 2. **Foundry agent** — the *same* `usp_ScoreLoanApplication` exposed as an MCP tool via DAB
    and driven by a Microsoft Foundry agent ("one engine, two surfaces").
 
-➡️ **Step-by-step:** [walkthrough/README.md](walkthrough/README.md)
+➡️ **Step-by-step:** [demo/README.md](demo/README.md)
 
 ---
 
@@ -129,11 +129,14 @@ With the objects deployed, work through it in two parts:
 | [loan-platform-internal/](loan-platform-internal/) | The internal operations console — open `index.html` and click **Narrative Search** and **AI Loan Scoring**. |
 | [zavafin-ai-sql-needs.md](zavafin-ai-sql-needs.md) | The requirements / scenario doc for Act 3. |
 | [build/](build/) | Deploy the AI capabilities — narratives, embeddings, vector index, and the search + scoring procedures. Run these first. Includes `APIM/` (optional AI gateway) and `loan-scoring-agent/` (deploy the DAB SQL MCP server + Foundry agent). |
-| [walkthrough/](walkthrough/) | Execute the T-SQL behind **Narrative Search** and **AI Loan Scoring** step by step. Includes `loan-scoring-agent/` — how to set up and use the deployed agent. |
-| `vector_index_bench/` | Vector index build benchmarks (requirement #4). |
+| [demo/](demo/) | Run the T-SQL behind **Narrative Search** and **AI Loan Scoring** on stage, step by step. Includes `loan-scoring-agent/` — how to set up and use the deployed agent. |
 
-The `ZavaLendingDB` database this act builds on is carried forward from **Act 1 (Migrate)**.
+The `ZavaLendingDB` database this act builds on is created by
+[build/sql/basedeploy/](build/sql/basedeploy/) (or carried forward from a prior migration).
 
-> **Open decisions for this act** — whether to ship APIM, and whether the vector index
-> benchmark concept stays — are tracked in the root [README](../README.md) under
-> **🔒 TO BE DETERMINED — open decisions before publish**.
+> **Copilot skill:** ask Copilot to *"build demo"* or *"run demo live"* — the
+> [`hyperscaleai`](../.github/skills/hyperscaleai/SKILL.md) skill drives the full
+> provision → build → run → teardown lifecycle.
+
+> **Open decisions for this act** — whether to ship APIM — are tracked in the root
+> [README](../README.md) under **🔒 TO BE DETERMINED — open decisions before publish**.

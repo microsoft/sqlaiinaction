@@ -4,7 +4,7 @@
 #
 # Prerequisites:
 #   - .NET 9+ SDK
-#   - Network access to zavafinsql.database.windows.net
+#   - Network access to zavafinsqlserver.database.windows.net
 #
 # Usage:
 #   .\run-dab-local.ps1                              # prompts for password
@@ -17,7 +17,7 @@
 # ============================================================
 
 param(
-    [string]$SqlServer = "zavafinsql.database.windows.net",
+    [string]$SqlServer = "zavafinsqlserver.database.windows.net",
     [string]$SqlDatabase = "zavalending",
     [string]$SqlAdmin = "sqladmin",
     [string]$SqlPassword = "",

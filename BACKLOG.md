@@ -15,7 +15,7 @@ run *exclusively* by automation via `sqlcmd -v`).
   and `02_seed_corpus.sql`'s `$(redis-cli…)` is literal corpus text protected by `sqlcmd -x`).
 
 **To do — audit the other demo folders:**
-- `hyperscale/` — `schema/`, `scripts/`, and `vector_index_bench/` `.sql` files
+- `hyperscale/` — `schema/` and `scripts/` `.sql` files
   reference "Run with sqlsim" and may use `:setvar` / `$(...)`.
 - `sqlserver2025/` — `zavacliniq/` and `zavahospital/` `.sql` scripts.
 

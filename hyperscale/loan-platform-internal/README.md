@@ -32,4 +32,4 @@ The dark left sidebar groups the console into sections:
 
 The Operations pages (Account Review, Risk Exposure, Branch Activity, Payment Processing) are
 the existing app; the **AI Intelligence** section is what Act 3 layers on top. See the parent
-[../README.md](../README.md) for how this fits the build + walkthrough.
+[../README.md](../README.md) for how this fits the build + demo.

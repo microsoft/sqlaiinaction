@@ -1,0 +1,11 @@
+build | README=True
+demo | README=True
+loan-platform-internal | README=True
+build\APIM | README=False
+build\loan-scoring-agent | README=True
+build\sql | README=False
+build\APIM\gateway-rebuild | README=False
+build\sql\basedeploy | README=True
+demo\loan-scoring-agent | README=False
+demo\sql | README=False
+TOTAL_DIRS=10

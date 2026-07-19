@@ -10,11 +10,11 @@
     and the engine returns semantically similar loans filtered by 
     business criteria (loan type, date range, credit score, etc.).
     
-    Target: zavafinsql.database.windows.net / zavalending
-    Auth:   Access token (-T)
+    Target: zavafinsqlserver.database.windows.net / zavalending
+    Auth:   Entra ID (--authentication-method) or SQL auth (-U/-P)
     
-    Run with sqlsim:
-      .\build\x64\Release\sqlsim.exe -S zavafinsql.database.windows.net -d zavalending -T <token> -i <this-file> -v
+    Run with sqlcmd:
+      sqlcmd -S zavafinsqlserver.database.windows.net -d zavalending --authentication-method=ActiveDirectoryDefault -N -I -i <this-file>
 */
 
 -- ============================================
@@ -91,89 +91,6 @@ END
 GO
 
 PRINT '  Procedure created.'
-GO
-
--- ============================================
--- CREATE the legacy hybrid search procedure (CTE post-filtering)
--- ============================================
-PRINT '=== Creating usp_HybridLoanSearchLegacy ==='
-GO
-
--- "This is the OLD approach — how you'd write it if the engine
---  couldn't combine vector search with relational filters.
---  A CTE fetches the @TopN nearest embeddings FIRST (ignoring
---  business filters), then the outer query applies WHERE clauses.
---  If fewer than @TopN pass the filters, you get fewer rows."
-
-CREATE OR ALTER PROCEDURE dbo.usp_HybridLoanSearchLegacy
-    @Prompt             NVARCHAR(1000),
-    @LoanType           NVARCHAR(30)  = NULL,
-    @MinCreditScore     INT           = NULL,
-    @MaxCreditScore     INT           = NULL,
-    @LoanOutcome        NVARCHAR(20)  = NULL,
-    @MinAmount          DECIMAL(18,2) = NULL,
-    @MaxAmount          DECIMAL(18,2) = NULL,
-    @DateFrom           DATE          = NULL,
-    @DateTo             DATE          = NULL,
-    @TopN               INT           = 10
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    DECLARE @promptEmbedding VECTOR(3072, float16);
-    SET @promptEmbedding = AI_GENERATE_EMBEDDINGS(
-        @Prompt USE MODEL FoundryEmbeddingModel
-    );
-
-    -- OLD WAY: CTE fetches the @TopN nearest neighbors FIRST,
-    -- then relational filters are applied AFTER on the CTE result.
-    -- If fewer than @TopN pass the filters, you get fewer rows.
-    ;WITH NearestNeighbors AS (
-        SELECT
-            e.LoanId, vs.distance
-        FROM VECTOR_SEARCH(
-            TABLE = dbo.LoanNarrativeEmbeddings AS e,
-            COLUMN = NarrativeEmbedding,
-            SIMILAR_TO = @promptEmbedding,
-            METRIC = 'cosine',
-            TOP_N = @TopN
-        ) AS vs
-    )
-    SELECT 
-        lh.LoanId,
-        lh.LoanType,
-        lh.RequestedAmount,
-        lh.ApprovedAmount,
-        lh.CreditScore,
-        lh.DebtToIncomeRatio,
-        lh.LoanOutcome,
-        lh.DefaultRate,
-        lh.LoanPurpose,
-        lh.ApplicationDate,
-        LEFT(lh.LoanNarrative, 200) AS NarrativePreview,
-        nn.distance AS SemanticDistance,
-        CASE 
-            WHEN nn.distance < 0.15 THEN 'Very High'
-            WHEN nn.distance < 0.30 THEN 'High'
-            WHEN nn.distance < 0.45 THEN 'Moderate'
-            ELSE 'Low'
-        END AS SemanticRelevance
-    FROM NearestNeighbors nn
-    JOIN dbo.LoanHistory lh ON nn.LoanId = lh.LoanId
-    WHERE 1 = 1
-      AND (@LoanType      IS NULL OR lh.LoanType      = @LoanType)
-      AND (@MinCreditScore IS NULL OR lh.CreditScore   >= @MinCreditScore)
-      AND (@MaxCreditScore IS NULL OR lh.CreditScore   <= @MaxCreditScore)
-      AND (@LoanOutcome    IS NULL OR lh.LoanOutcome   = @LoanOutcome)
-      AND (@MinAmount      IS NULL OR lh.RequestedAmount >= @MinAmount)
-      AND (@MaxAmount      IS NULL OR lh.RequestedAmount <= @MaxAmount)
-      AND (@DateFrom       IS NULL OR lh.ApplicationDate >= @DateFrom)
-      AND (@DateTo         IS NULL OR lh.ApplicationDate <= @DateTo)
-    ORDER BY nn.distance;
-END
-GO
-
-PRINT '  Legacy procedure created.'
 GO
 
 -- ============================================

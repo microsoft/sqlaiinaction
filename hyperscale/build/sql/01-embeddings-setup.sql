@@ -11,11 +11,11 @@
     pairs each LoanId with its vector representation.
     The DiskANN vector index is built in Step 3 (separate script).
     
-    Target: zavafinsql.database.windows.net / zavalending
-    Auth:   Access token (-T)
+    Target: zavafinsqlserver.database.windows.net / zavalending
+    Auth:   Entra ID (--authentication-method) or SQL auth (-U/-P)
     
-    Run with sqlsim:
-      .\build\x64\Release\sqlsim.exe -S zavafinsql.database.windows.net -d zavalending -T <token> -i <this-file> -v
+    Run with sqlcmd:
+      sqlcmd -S zavafinsqlserver.database.windows.net -d zavalending --authentication-method=ActiveDirectoryDefault -N -I -i <this-file>
 */
 
 -- ============================================

@@ -5,7 +5,7 @@
 #
 # Prerequisites:
 #   - Azure CLI installed (az login completed)
-#   - Act 2 + Act 3 setup complete on zavafinsql.database.windows.net
+#   - Act 2 + Act 3 setup complete on zavafinsqlserver.database.windows.net
 #   - Your Entra ID account must be SQL admin on the target server
 #
 # Usage:
@@ -16,7 +16,7 @@
 param(
     [string]$ResourceGroup = "rg-zava-loan-mcp",
     [string]$Location = "eastus",
-    [string]$SqlServer = "zavafinsql",
+    [string]$SqlServer = "zavafinsqlserver",
     [string]$SqlDatabase = "zavalending"
 )
 
@@ -202,16 +202,18 @@ Write-Host "  Managed Identity enabled. Principal ID: $principalId" -ForegroundC
 
 Write-Host "Step 7: Granting SQL database access to Managed Identity..." -ForegroundColor Yellow
 
-$SQLSIM_PATH = "C:\bwsql\sqlsimtools\sqlsim\build\x64\Release\sqlsim.exe"
-if (-not (Test-Path $SQLSIM_PATH)) {
-    Write-Host "  ERROR: sqlsim.exe not found at: $SQLSIM_PATH" -ForegroundColor Red
-    exit 1
+# Locate go-sqlcmd (winget install sqlcmd). The classic ODBC sqlcmd can't do the Entra
+# --authentication-method flag; ActiveDirectoryDefault reuses your az login token.
+$sqlcmdExe = Join-Path $env:ProgramFiles 'sqlcmd\sqlcmd.exe'
+if (-not (Test-Path $sqlcmdExe)) {
+    $sqlcmdExe = $null
+    foreach ($c in (Get-Command sqlcmd -All -ErrorAction SilentlyContinue | ForEach-Object Source | Select-Object -Unique)) {
+        $v = & $c '--version' 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0 -and $v -match 'Version:\s*v\d') { $sqlcmdExe = $c; break }
+    }
 }
-
-Write-Host "  Acquiring Azure access token..." -ForegroundColor Yellow
-$sqlToken = (Get-AzAccessToken -ResourceUrl "https://database.windows.net/").Token | ConvertFrom-SecureString -AsPlainText
-if (-not $sqlToken) {
-    Write-Host "  ERROR: Could not acquire Azure access token. Run: Connect-AzAccount" -ForegroundColor Red
+if (-not $sqlcmdExe) {
+    Write-Host "  ERROR: go-sqlcmd not found. Install it with: winget install sqlcmd" -ForegroundColor Red
     exit 1
 }
 
@@ -227,8 +229,8 @@ GRANT REFERENCES ON DATABASE SCOPED CREDENTIAL::[https://zavafinai.cognitiveserv
 PRINT 'Managed Identity SQL access granted.';
 "@
 
-Write-Host "  Running SQL grants via sqlsim..." -ForegroundColor Yellow
-& $SQLSIM_PATH -S "$SqlServer.database.windows.net" -d $SqlDatabase -T $sqlToken -Q $sqlCmd
+Write-Host "  Running SQL grants via go-sqlcmd (Entra ID)..." -ForegroundColor Yellow
+& $sqlcmdExe -S "$SqlServer.database.windows.net" -d $SqlDatabase --authentication-method=ActiveDirectoryDefault -N -b -l 30 -Q $sqlCmd
 if ($LASTEXITCODE -eq 0) {
     Write-Host "  SQL access granted successfully." -ForegroundColor Green
 } else {

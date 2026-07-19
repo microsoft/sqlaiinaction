@@ -138,7 +138,6 @@ Write-Host "  Principal ID: $principalId" -ForegroundColor Green
 
 # Grant SQL access
 Write-Host "  Granting SQL permissions..." -ForegroundColor Gray
-$sqlToken = (az account get-access-token --resource https://database.windows.net/ --query accessToken -o tsv)
 
 $sqlCmd = @"
 IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = '$appName')
@@ -153,7 +152,19 @@ GRANT REFERENCES ON DATABASE SCOPED CREDENTIAL::[https://zavafinsqlai.cognitives
 PRINT 'SQL permissions granted for $appName.';
 "@
 
-& 'C:\bwsql\sqlsimtools\sqlsim\build\x64\Release\sqlsim.exe' -S "$sqlServer.database.windows.net" -d $sqlDatabase -T $sqlToken -Q $sqlCmd
+# Locate go-sqlcmd (winget install sqlcmd) — the classic ODBC sqlcmd can't do --authentication-method.
+$sqlcmdExe = Join-Path $env:ProgramFiles 'sqlcmd\sqlcmd.exe'
+if (-not (Test-Path $sqlcmdExe)) {
+    $sqlcmdExe = $null
+    foreach ($c in (Get-Command sqlcmd -All -ErrorAction SilentlyContinue | ForEach-Object Source | Select-Object -Unique)) {
+        $v = & $c '--version' 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0 -and $v -match 'Version:\s*v\d') { $sqlcmdExe = $c; break }
+    }
+}
+if (-not $sqlcmdExe) { throw "go-sqlcmd not found. Install it with: winget install sqlcmd" }
+
+# Entra auth via the existing 'az login' session (ActiveDirectoryAzCli); no sqlsim/token needed.
+& $sqlcmdExe -S "$sqlServer.database.windows.net" -d $sqlDatabase --authentication-method=ActiveDirectoryAzCli -N -b -l 30 -Q $sqlCmd
 if ($LASTEXITCODE -ne 0) {
     Write-Host "  WARNING: SQL grants may have failed. Check output above." -ForegroundColor Yellow
 } else {

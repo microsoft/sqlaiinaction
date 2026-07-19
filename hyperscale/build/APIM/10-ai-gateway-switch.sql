@@ -21,10 +21,10 @@
       - apim-config.json exists with gateway URL and subscription key
     
     Target: zavafinsqlserver.database.windows.net / zavalending
-    Auth:   Access token (-T)
+    Auth:   SQL auth (-U) or Entra ID (-G)
     
-    Run with sqlsim:
-      .\build\x64\Release\sqlsim.exe -S zavafinsqlserver.database.windows.net -d zavalending -T <token> -i <this-file> -v
+    Run with sqlcmd:
+      sqlcmd -S zavafinsqlserver.database.windows.net -d zavalending --authentication-method=ActiveDirectoryDefault -N -I -i <this-file>
 */
 
 -- ============================================

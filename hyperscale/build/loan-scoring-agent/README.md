@@ -80,7 +80,7 @@ A typical conversation with the Loan Scoring Agent:
 
 **This folder deploys the agent.** To *use* the deployed agent (portal setup + example
 conversation + a test script), see
-[../../walkthrough/loan-scoring-agent/](../../walkthrough/loan-scoring-agent/).
+[../../demo/loan-scoring-agent/](../../demo/loan-scoring-agent/).
 
 | File | Purpose |
 |------|---------|
@@ -130,7 +130,7 @@ The agent doesn't need to understand any of this. It just calls `execute_entity`
 
 ## Prerequisites
 
-- Azure SQL Hyperscale database (`zavafinsql.database.windows.net / zavalending`) with Act 2 + Act 3 setup complete
+- Azure SQL Hyperscale database (`zavafinsqlserver.database.windows.net / zavalending`) with Act 2 + Act 3 setup complete
 - Azure AI Services account (`zavafinai`) with Phi-4 and embedding models deployed
 - Azure Container Registry (will be created by deployment script)
 - Azure Container Apps environment (will be created by deployment script)
@@ -149,7 +149,7 @@ The agent doesn't need to understand any of this. It just calls `execute_entity`
 # 2. Test the MCP endpoint
 curl "https://<your-app>.azurecontainerapps.io/health"
 
-# 3. Configure the Foundry Agent (see ../../walkthrough/loan-scoring-agent/foundry-agent-setup.md)
+# 3. Configure the Foundry Agent (see ../../demo/loan-scoring-agent/foundry-agent-setup.md)
 
 # 4. Test in Azure AI Foundry Playground
 #    "Show me all pending loan applications"
@@ -246,6 +246,6 @@ automatically.
 ### The "one engine" proof
 
 The same `usp_ScoreLoanApplication` powers every surface: run it directly in T-SQL (see
-[../../walkthrough/sql/07-execute-scoring.sql](../../walkthrough/sql/07-execute-scoring.sql)),
+[../../demo/sql/07-execute-scoring.sql](../../demo/sql/07-execute-scoring.sql)),
 call it from GitHub Copilot / VS Code / any MCP client through DAB, or drive it from the Azure
 AI Foundry agent. **One engine. One SQL. Any surface.**

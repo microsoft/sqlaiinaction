@@ -16,12 +16,15 @@
     
     Uses the same credential as the embedding model — both models are
     deployed in the same Azure AI Services account (zavafinsqlai).
-    
-    Target: zavafinsql.database.windows.net / zavalending
-    Auth:   Access token (-T)
-    
-    Run with sqlsim:
-      .\build\x64\Release\sqlsim.exe -S zavafinsql.database.windows.net -d zavalending -T <token> -i <this-file> -v
+
+    NOTE: deploy Phi-4 with adequate capacity (GlobalStandard, --sku-capacity 50+).
+    Capacity 1 (~1K TPM) throttles the scoring call → Msg 31629 (timeout).
+
+    Target: zavafinsqlserver.database.windows.net / zavalending
+    Auth:   Entra ID (--authentication-method) or SQL auth (-U/-P)
+
+    Run with sqlcmd:
+      sqlcmd -S zavafinsqlserver.database.windows.net -d zavalending --authentication-method=ActiveDirectoryDefault -N -I -i <this-file>
 */
 
 -- ============================================
