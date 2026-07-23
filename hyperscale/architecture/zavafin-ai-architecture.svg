@@ -121,16 +121,18 @@
     <text x="718" y="588" class="muted" font-size="12">One credential covers both models · DB-scoped credential, URL-matched to the AI Services account</text>
   </g>
 
-  <!-- ===== Microsoft Foundry (external AI the engine calls) ===== -->
+  <!-- ===== Microsoft Foundry — shared by the engine AND the agent ===== -->
   <g>
-    <rect x="1510" y="300" width="250" height="230" rx="10" fill="#FBE9F1" stroke="#C2185B" stroke-width="1.5"/>
-    <text x="1530" y="332" font-size="16" font-weight="700" fill="#C2185B">Microsoft Foundry</text>
-    <text x="1530" y="354" class="muted" font-size="12.5">zavafinsqlai (Azure AI Services)</text>
-    <text x="1530" y="388" class="ink" font-size="12.5" font-weight="600">Phi-4</text>
-    <text x="1530" y="405" class="muted" font-size="11.5">chat · loan risk scoring</text>
-    <text x="1530" y="436" class="ink" font-size="12.5" font-weight="600">text-embedding-3-large</text>
-    <text x="1530" y="453" class="muted" font-size="11.5">embeddings · narrative vectors</text>
-    <g><rect x="1530" y="470" width="212" height="24" rx="12" class="p-data"/><text x="1540" y="487" class="data pill-t">SECURE · DB-scoped credential</text></g>
+    <rect x="1510" y="300" width="250" height="296" rx="10" fill="#FBE9F1" stroke="#C2185B" stroke-width="1.5"/>
+    <text x="1530" y="330" font-size="16" font-weight="700" fill="#C2185B">Microsoft Foundry</text>
+    <text x="1530" y="350" class="muted" font-size="11">AI Services · zavafinsqlai + zavafinai</text>
+    <text x="1530" y="380" class="ink" font-size="12.5" font-weight="600">Phi-4</text>
+    <text x="1530" y="397" class="muted" font-size="11">chat · loan risk scoring (engine)</text>
+    <text x="1530" y="424" class="ink" font-size="12.5" font-weight="600">text-embedding-3-large</text>
+    <text x="1530" y="441" class="muted" font-size="11">embeddings · narrative vectors (engine)</text>
+    <text x="1530" y="468" class="ink" font-size="12.5" font-weight="600">gpt-4.1</text>
+    <text x="1530" y="485" class="muted" font-size="11">reasoning · Foundry agent</text>
+    <g><rect x="1530" y="500" width="212" height="24" rx="12" class="p-data"/><text x="1540" y="517" class="data pill-t">SECURE · Entra — MI + credential</text></g>
   </g>
 
   <!-- ===== Connectors ===== -->
@@ -147,11 +149,11 @@
   <text x="662" y="410" text-anchor="middle" class="cnlbl" fill="#7C3AED">score</text>
 
   <!-- Scoring -> Foundry Phi-4 (chat) -->
-  <path class="cn-ai" d="M1448,413 L1508,395" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
-  <text x="1478" y="392" text-anchor="middle" class="cnlbl" fill="#C2185B">chat</text>
+  <path class="cn-ai" d="M1448,413 L1508,388" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
+  <text x="1478" y="388" text-anchor="middle" class="cnlbl" fill="#C2185B">chat</text>
 
   <!-- Embeddings -> Foundry text-embedding-3-large -->
-  <path class="cn-ai" d="M1448,545 L1508,445" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
+  <path class="cn-ai" d="M1448,545 L1508,435" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
   <text x="1494" y="512" text-anchor="middle" class="cnlbl" fill="#C2185B">embeddings</text>
 
   <!-- ===== Optional agent surface (bottom band) ===== -->
@@ -172,7 +174,7 @@
   <g>
     <rect x="362" y="694" width="300" height="132" rx="10" fill="#FBE9F1" stroke="#C2185B" stroke-width="1.5"/>
     <text x="382" y="724" font-size="15" font-weight="700" fill="#C2185B">Microsoft Foundry Agent</text>
-    <text x="382" y="746" class="muted" font-size="12.5">gpt-4.1 (zavafinai) · orchestration</text>
+    <text x="382" y="746" class="muted" font-size="12.5">plans + orchestrates tool calls</text>
     <text x="382" y="768" class="muted" font-size="12">calls MCP tools: describe_entities ·</text>
     <text x="382" y="786" class="muted" font-size="12">read_records · execute_entity</text>
     <g><rect x="382" y="798" width="260" height="22" rx="11" class="p-data"/><text x="392" y="814" class="data pill-t">SECURE · loan-scorer role (read + execute)</text></g>
@@ -198,6 +200,10 @@
   <!-- DAB -> Hyperscale scoring proc -->
   <path class="cn-agent" d="M895,692 L895,608" marker-end="url(#arrowAgent)"/>
   <text x="905" y="640" class="cnlbl" fill="#0891B2">execute_entity → usp_ScoreLoanApplication (T-SQL)</text>
+
+  <!-- Foundry Agent -> shared Microsoft Foundry box (gpt-4.1 reasoning) -->
+  <path class="cn-ai" d="M512,826 L512,842 L1690,842 L1690,594" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
+  <text x="1680" y="632" text-anchor="end" class="cnlbl" fill="#C2185B">reasoning · gpt-4.1</text>
 
   <!-- Footer note -->
   <text x="40" y="878" class="muted" font-size="12">One Hyperscale database, many front doors — the Blazor app calls the stored procedures directly (top), while an optional Foundry agent (with a Teams app on top) reaches the same usp_ScoreLoanApplication through a DAB SQL MCP server. Vector search and LLM scoring always run inside the engine.</text>
