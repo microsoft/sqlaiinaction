@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 900" width="1800" height="900" preserveAspectRatio="xMidYMid meet" style="max-width:100%;height:auto;display:block" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#5B6B7B"/>
+    </marker>
+    <marker id="arrowSearch" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowScore" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrowAi" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#C2185B"/>
+    </marker>
+    <marker id="arrowAgent" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto-start-reverse" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#0891B2"/>
+    </marker>
+    <style>
+      .ink   { fill:#0F172A; }
+      .muted { fill:#475569; }
+      .title { fill:#0F172A; font-weight:700; }
+      .h     { fill:#0F6CBD; font-weight:700; }
+      .box   { fill:#EEF2FF; stroke:#4F46E5; stroke-width:1.5; }
+      .hsbox { fill:#F5F9FF; stroke:#0F6CBD; stroke-width:2; }
+      .sub   { fill:#FFFFFF; stroke:#CBD5E1; stroke-width:1.2; }
+      .client{ fill:#FFF8EC; stroke:#C9A227; stroke-width:1.5; }
+      .cn    { stroke:#5B6B7B; stroke-width:2; fill:none; }
+      .cn-search { stroke:#2563EB; stroke-width:2; stroke-dasharray:6 5; fill:none; }
+      .cn-score  { stroke:#7C3AED; stroke-width:2; fill:none; }
+      .cn-ai     { stroke:#C2185B; stroke-width:2; stroke-dasharray:6 5; fill:none; }
+      .cnlbl { fill:#5B6B7B; font-size:12px; }
+      .search { fill:#2563EB; }
+      .score  { fill:#7C3AED; }
+      .data   { fill:#059669; }
+      .p-search { fill:#2563EB; fill-opacity:0.12; stroke:#2563EB; }
+      .p-score  { fill:#7C3AED; fill-opacity:0.12; stroke:#7C3AED; }
+      .p-data   { fill:#059669; fill-opacity:0.12; stroke:#059669; }
+      .agent  { fill:#0891B2; }
+      .p-agent  { fill:#0891B2; fill-opacity:0.12; stroke:#0891B2; }
+      .cn-agent { stroke:#0891B2; stroke-width:2; stroke-dasharray:6 5; fill:none; }
+      .optband  { fill:#F0FDFF; stroke:#0891B2; stroke-width:1.5; stroke-dasharray:7 6; }
+      .teams  { fill:#EEF0FA; stroke:#6264A7; stroke-width:1.5; }
+      .pill-t { font-size:11.5px; font-weight:700; }
+    </style>
+  </defs>
+
+  <!-- ===== Header ===== -->
+  <text x="40" y="44" class="title" font-size="26">ZavaFin Lending — AI in the Engine on Azure SQL Hyperscale</text>
+  <text x="40" y="70" class="muted" font-size="14">zavafinsqlserver.database.windows.net · zavalending (HS_Gen5_8) · rg-zavarg · Entra-only, passwordless — AI runs where the data lives</text>
+
+  <!-- Legend -->
+  <g transform="translate(40,90)">
+    <g><rect x="0"   y="0" width="164" height="26" rx="13" class="p-search"/><text x="82"  y="17" text-anchor="middle" class="search pill-t">NARRATIVE SEARCH</text></g>
+    <g><rect x="176" y="0" width="150" height="26" rx="13" class="p-score"/> <text x="251" y="17" text-anchor="middle" class="score pill-t">AI LOAN SCORING</text></g>
+    <g><rect x="338" y="0" width="150" height="26" rx="13" class="p-data"/>  <text x="413" y="17" text-anchor="middle" class="data pill-t">IN-ENGINE DATA</text></g>
+    <g><rect x="500" y="0" width="212" height="26" rx="13" class="p-agent"/> <text x="606" y="17" text-anchor="middle" class="agent pill-t">AGENT SURFACE · OPTIONAL</text></g>
+  </g>
+
+  <!-- ===== Clients column ===== -->
+  <g>
+    <rect x="40" y="300" width="240" height="132" rx="10" class="client"/>
+    <text x="60" y="338" class="title" font-size="16">Loan officers &amp; underwriters</text>
+    <text x="60" y="362" class="muted" font-size="13">Browser · internal ops console</text>
+    <text x="60" y="384" class="muted" font-size="13">🔍 Narrative Search</text>
+    <text x="60" y="406" class="muted" font-size="13">🤖 AI Loan Scoring</text>
+  </g>
+
+  <!-- ===== App tier ===== -->
+  <g>
+    <rect x="320" y="200" width="300" height="340" rx="12" class="box"/>
+    <text x="340" y="228" class="h" font-size="16">Azure App Service</text>
+    <text x="340" y="250" class="ink" font-size="14" font-weight="600">ZavaFin.Web · Blazor (mockup)</text>
+
+    <!-- AI Intelligence section -->
+    <rect x="340" y="262" width="260" height="150" rx="8" class="sub"/>
+    <text x="354" y="284" class="score" font-size="13" font-weight="700">🟣 AI Intelligence</text>
+    <text x="354" y="310" class="ink" font-size="13" font-weight="600">🔍 Narrative Search</text>
+    <text x="354" y="327" class="muted" font-size="11.5">plain-English semantic search over 12.4M narratives</text>
+    <text x="354" y="356" class="ink" font-size="13" font-weight="600">🤖 AI Loan Scoring</text>
+    <text x="354" y="373" class="muted" font-size="11.5">score a new application vs. similar historical loans</text>
+    <text x="354" y="395" class="muted" font-size="11.5">+ LLM risk narrative · auditable decision</text>
+
+    <!-- DAL -->
+    <rect x="340" y="420" width="260" height="66" rx="8" class="sub"/>
+    <text x="354" y="440" class="ink" font-size="12.5" font-weight="600">ZavaFin.Data (DAL)</text>
+    <text x="354" y="458" class="muted" font-size="11.5">LoanRepository · Microsoft.Data.SqlClient</text>
+    <text x="354" y="476" class="muted" font-size="11.5">connection retry · calls stored procedures</text>
+
+    <g><rect x="340" y="500" width="260" height="24" rx="12" class="p-data"/><text x="350" y="517" class="data pill-t">SECURE · Managed identity, no secrets</text></g>
+  </g>
+
+  <!-- ===== Azure SQL Hyperscale container ===== -->
+  <rect x="680" y="150" width="790" height="456" rx="14" class="hsbox"/>
+  <text x="702" y="182" class="h" font-size="18">Azure SQL Hyperscale — zavalending</text>
+  <text x="702" y="204" class="muted" font-size="13">Same engine · same T-SQL · AI runs inside the DB boundary — no data exfiltration, DBA keeps control</text>
+
+  <!-- Box A: Narrative Search (vector reads) -->
+  <g>
+    <rect x="702" y="224" width="746" height="118" rx="10" class="sub"/>
+    <text x="718" y="250" class="search" font-size="14.5" font-weight="700">Narrative Search — vector reads</text>
+    <text x="718" y="272" class="muted" font-size="12.5">Named replica (optional) · read scale-out, isolated from OLTP — or run on the primary</text>
+    <g><rect x="718" y="284" width="712" height="24" rx="12" class="p-search"/><text x="728" y="301" class="search pill-t">usp_HybridLoanSearch · VECTOR_DISTANCE + DiskANN over LoanNarrativeEmbeddings</text></g>
+    <text x="718" y="330" class="muted" font-size="12">SELECT TOP (N) WITH APPROXIMATE — filter by business criteria during the graph traversal</text>
+  </g>
+
+  <!-- Box B: AI Loan Scoring (writes) -->
+  <g>
+    <rect x="702" y="354" width="746" height="118" rx="10" class="sub"/>
+    <text x="718" y="380" class="score" font-size="14.5" font-weight="700">AI Loan Scoring — primary compute</text>
+    <text x="718" y="402" class="muted" font-size="12.5">usp_ScoreLoanApplication · finds similar historical loans, then calls the LLM</text>
+    <g><rect x="718" y="414" width="712" height="24" rx="12" class="p-score"/><text x="728" y="431" class="score pill-t">sp_invoke_external_rest_endpoint → Phi-4 risk narrative → INSERT LoanDecisions</text></g>
+    <text x="718" y="460" class="muted" font-size="12">Rule-based fallback if the model is unavailable · risk score + human-readable reasoning</text>
+  </g>
+
+  <!-- Box C: In-engine AI & data -->
+  <g>
+    <rect x="702" y="484" width="746" height="112" rx="10" class="sub"/>
+    <text x="718" y="510" class="ink" font-size="14.5" font-weight="700">In-engine AI &amp; auditable data</text>
+    <text x="718" y="532" class="muted" font-size="12">AI_GENERATE_EMBEDDINGS · CREATE EXTERNAL MODEL FoundryEmbeddingModel · native VECTOR column · DML stays searchable</text>
+    <g><rect x="718" y="546" width="712" height="24" rx="12" class="p-data"/><text x="728" y="563" class="data pill-t">AIOperationsLedger — append-only ledger, tamper-evident AI audit (HASHBYTES)</text></g>
+    <text x="718" y="588" class="muted" font-size="12">One credential covers both models · DB-scoped credential, URL-matched to the AI Services account</text>
+  </g>
+
+  <!-- ===== Microsoft Foundry — shared by the engine AND the agent ===== -->
+  <g>
+    <rect x="1510" y="300" width="250" height="296" rx="10" fill="#FBE9F1" stroke="#C2185B" stroke-width="1.5"/>
+    <text x="1530" y="330" font-size="16" font-weight="700" fill="#C2185B">Microsoft Foundry</text>
+    <text x="1530" y="350" class="muted" font-size="11">AI Services · zavafinsqlai + zavafinai</text>
+    <text x="1530" y="380" class="ink" font-size="12.5" font-weight="600">Phi-4</text>
+    <text x="1530" y="397" class="muted" font-size="11">chat · loan risk scoring (engine)</text>
+    <text x="1530" y="424" class="ink" font-size="12.5" font-weight="600">text-embedding-3-large</text>
+    <text x="1530" y="441" class="muted" font-size="11">embeddings · narrative vectors (engine)</text>
+    <text x="1530" y="468" class="ink" font-size="12.5" font-weight="600">gpt-4.1</text>
+    <text x="1530" y="485" class="muted" font-size="11">reasoning · Foundry agent</text>
+    <g><rect x="1530" y="500" width="212" height="24" rx="12" class="p-data"/><text x="1540" y="517" class="data pill-t">SECURE · Entra — MI + credential</text></g>
+  </g>
+
+  <!-- ===== Connectors ===== -->
+  <!-- Client -> App -->
+  <path class="cn" d="M282,366 L318,366" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="300" y="358" text-anchor="middle" class="cnlbl">HTTPS</text>
+
+  <!-- App -> Narrative Search (reads) -->
+  <path class="cn-search" d="M620,310 L700,283" marker-start="url(#arrowSearch)" marker-end="url(#arrowSearch)"/>
+  <text x="662" y="286" text-anchor="middle" class="cnlbl" fill="#2563EB">search</text>
+
+  <!-- App -> AI Loan Scoring (writes) -->
+  <path class="cn-score" d="M620,380 L700,413" marker-start="url(#arrowScore)" marker-end="url(#arrowScore)"/>
+  <text x="662" y="410" text-anchor="middle" class="cnlbl" fill="#7C3AED">score</text>
+
+  <!-- Scoring -> Foundry Phi-4 (chat) -->
+  <path class="cn-ai" d="M1448,413 L1508,388" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
+  <text x="1478" y="388" text-anchor="middle" class="cnlbl" fill="#C2185B">chat</text>
+
+  <!-- Embeddings -> Foundry text-embedding-3-large -->
+  <path class="cn-ai" d="M1448,545 L1508,435" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
+  <text x="1494" y="512" text-anchor="middle" class="cnlbl" fill="#C2185B">embeddings</text>
+
+  <!-- ===== Optional agent surface (bottom band) ===== -->
+  <rect x="40" y="648" width="1720" height="200" rx="14" class="optband"/>
+  <text x="62" y="676" class="agent" font-size="15" font-weight="700">Optional — Foundry agent surface</text>
+  <text x="330" y="676" class="muted" font-size="12.5">same usp_ScoreLoanApplication — a different front door, exposed as an MCP tool</text>
+
+  <!-- Teams app -->
+  <g>
+    <rect x="64" y="694" width="250" height="132" rx="10" class="teams"/>
+    <text x="84" y="730" class="title" font-size="15" fill="#6264A7">Microsoft Teams app</text>
+    <text x="84" y="754" class="muted" font-size="12.5">chat front-end for staff</text>
+    <text x="84" y="774" class="muted" font-size="12.5">"Score loan application #42"</text>
+    <text x="84" y="798" class="muted" font-size="12.5">on top of the Foundry agent</text>
+  </g>
+
+  <!-- Foundry Agent -->
+  <g>
+    <rect x="362" y="694" width="300" height="132" rx="10" fill="#FBE9F1" stroke="#C2185B" stroke-width="1.5"/>
+    <text x="382" y="724" font-size="15" font-weight="700" fill="#C2185B">Microsoft Foundry Agent</text>
+    <text x="382" y="746" class="muted" font-size="12.5">plans + orchestrates tool calls</text>
+    <text x="382" y="768" class="muted" font-size="12">calls MCP tools: describe_entities ·</text>
+    <text x="382" y="786" class="muted" font-size="12">read_records · execute_entity</text>
+    <g><rect x="382" y="798" width="260" height="22" rx="11" class="p-data"/><text x="392" y="814" class="data pill-t">SECURE · loan-scorer role (read + execute)</text></g>
+  </g>
+
+  <!-- SQL MCP Server (DAB on Container Apps) -->
+  <g>
+    <rect x="710" y="694" width="370" height="132" rx="10" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.5"/>
+    <text x="730" y="724" font-size="15" font-weight="700" fill="#0891B2">SQL MCP Server — Data API Builder</text>
+    <text x="730" y="746" class="muted" font-size="12.5">Azure Container Apps · DAB 1.7+ · /mcp</text>
+    <text x="730" y="768" class="muted" font-size="12">Entities: LoanApplications · Applicants ·</text>
+    <text x="730" y="786" class="muted" font-size="12">LoanDecisions · LoanHistory (read) · ScoreLoan (execute)</text>
+    <g><rect x="730" y="798" width="330" height="22" rx="11" class="p-agent"/><text x="740" y="814" class="agent pill-t">No API code · RBAC-locked to read + execute</text></g>
+  </g>
+
+  <!-- agent lane connectors -->
+  <path class="cn-agent" d="M316,760 L360,760" marker-start="url(#arrowAgent)" marker-end="url(#arrowAgent)"/>
+  <text x="338" y="752" text-anchor="middle" class="cnlbl" fill="#0891B2">chat</text>
+
+  <path class="cn-agent" d="M664,760 L708,760" marker-start="url(#arrowAgent)" marker-end="url(#arrowAgent)"/>
+  <text x="686" y="752" text-anchor="middle" class="cnlbl" fill="#0891B2">MCP</text>
+
+  <!-- DAB -> Hyperscale scoring proc -->
+  <path class="cn-agent" d="M895,692 L895,608" marker-end="url(#arrowAgent)"/>
+  <text x="905" y="640" class="cnlbl" fill="#0891B2">execute_entity → usp_ScoreLoanApplication (T-SQL)</text>
+
+  <!-- Foundry Agent -> shared Microsoft Foundry box (gpt-4.1 reasoning) -->
+  <path class="cn-ai" d="M512,826 L512,842 L1690,842 L1690,594" marker-start="url(#arrowAi)" marker-end="url(#arrowAi)"/>
+  <text x="1680" y="632" text-anchor="end" class="cnlbl" fill="#C2185B">reasoning · gpt-4.1</text>
+
+  <!-- Footer note -->
+  <text x="40" y="878" class="muted" font-size="12">One Hyperscale database, many front doors — the Blazor app calls the stored procedures directly (top), while an optional Foundry agent (with a Teams app on top) reaches the same usp_ScoreLoanApplication through a DAB SQL MCP server. Vector search and LLM scoring always run inside the engine.</text>
+</svg>
