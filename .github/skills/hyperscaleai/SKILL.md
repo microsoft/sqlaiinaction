@@ -53,9 +53,10 @@ NL prompt → AI_GENERATE_EMBEDDINGS → VECTOR_SEARCH (DiskANN, replica) → JS
   `Provision-Hyperscale.ps1` sets that automatically).
 - **No `-f 65001`** — that's ODBC-only. go-sqlcmd reads UTF-8 by default. Valid flags:
   `-N -I -b -l 30 -i -S -d -U -P`.
-- **`sp_invoke_external_rest_endpoint` timeout ≤ 120s.** `Msg 31629 … exceeded the timeout
-  value` on step 4 most often means the **Phi-4 deployment capacity is too low** (capacity `1`
-  ≈ 1K TPM throttles the multi-thousand-token scoring payload → 429 → retries → 120s). Deploy
+- **`sp_invoke_external_rest_endpoint` `@timeout` max is 230s** (product limit; default 30). The
+  demo calls Phi-4 with a lower `@timeout`, so a `Msg 31629 … exceeded the timeout value` on step 4
+  most often means the **Phi-4 deployment capacity is too low** (capacity `1`
+  ≈ 1K TPM throttles the multi-thousand-token scoring payload → 429 → retries → timeout). Deploy
   Phi-4 at **`--sku-capacity 50`+** (GlobalStandard). A killed terminal or cold start can also
   cause it — re-run.
 - **Placeholder secrets must be filled before build** (`build/sql/01-embeddings-setup.sql`):
