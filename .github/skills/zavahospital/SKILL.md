@@ -34,7 +34,7 @@ SQL Server 2025 → HTTPS → AKS Ingress (nim-aks.local) → NIM pods
 - **PREVIEW_FEATURES = ON** is REQUIRED — `01_database.sql` sets `ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON;`, mandatory for `CREATE VECTOR INDEX` and `VECTOR_SEARCH()` in SQL Server 2025
 - Embedding model name MUST use `-query` suffix: `nvidia/nv-embedqa-e5-v5-query`. The `-query` suffix bakes in `input_type=query` server-side — `AI_GENERATE_EMBEDDINGS` cannot send `input_type`.
 - Vector dimensions are **1024** (not 1536)
-- `sp_invoke_external_rest_endpoint` max timeout is **120 seconds**
+- `sp_invoke_external_rest_endpoint` `@timeout` max is **230 seconds** (product limit; default 30) — this demo calls NIM with a shorter `@timeout`, so keep prompts concise
 - NIM rejects `application/json;charset=utf-8` — the NGINX annotation strips the charset suffix
 - Chat model (llama-3.2-3b) is small — system prompt MUST include grounding facts for quality answers
 - `00_prereqs.sql` (enables `external rest endpoint`) and `01_database.sql` (creates the database) run against **master**. All other scripts run against **zavahospital**.

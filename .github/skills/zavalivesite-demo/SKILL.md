@@ -37,7 +37,7 @@ Trigger on any of:
 | Registry creds file | `c:\temp\azuesqldeveloperpreviewcreds.txt` (lines `Username:` / `Password:`; never committed) |
 | sqlcmd | `C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\SQLCMD.EXE` |
 | Engine reported | Edition `SQL Azure`, `EngineEdition=5`, ProductVersion `12.0.2000.8` (correct for the Azure SQL DB engine) |
-| AI chat model | `phi4-mini` (3.8B) via Ollama+Caddy — CPU-only **~74s warm**. Do NOT use `phi4` (14B); it exceeds the 180s `sp_invoke` timeout on CPU. |
+| AI chat model | `phi4-mini` (3.8B) via Ollama+Caddy — CPU-only **~74s warm**. Do NOT use `phi4` (14B); it exceeds this demo's configured `@timeout` of **180s** on CPU (the `sp_invoke_external_rest_endpoint` product max is 230s). |
 | AI embed model | `mxbai-embed-large` (1024-dim) |
 
 ### Azure SQL Database engine specifics (EngineEdition 5) — do not relearn these

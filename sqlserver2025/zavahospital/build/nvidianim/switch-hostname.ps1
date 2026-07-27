@@ -19,7 +19,9 @@ param(
 
     [string]$OldHostname = 'aks-nvidianim.westus2.cloudapp.azure.com',
 
-    [string]$PfxPassword = 'NimCert123!'
+    # Self-signed cert PFX password. Override via the NIM_PFX_PASSWORD env var;
+    # the fallback is only for this throwaway local (CN=nim-aks.local) demo cert.
+    [string]$PfxPassword = $(if ($env:NIM_PFX_PASSWORD) { $env:NIM_PFX_PASSWORD } else { 'NimCert123!' })
 )
 
 $ErrorActionPreference = 'Stop'
