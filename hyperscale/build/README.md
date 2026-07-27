@@ -80,7 +80,8 @@ gateway. The [APIM/](APIM/) subfolder holds the scripts that stand that gateway 
 credential (`setup-gateway-demo.sql`, `10-ai-gateway-switch.sql`). Use it when you want
 centralized key management, throttling, or content-safety filtering in front of the model.
 
-> These scripts contain live keys — scrub them before publishing (see the backlog).
+> These scripts use `<your-apim-subscription-key>` placeholders — fill them in with your own
+> keys before running, and never commit real keys.
 
 > **Open decision:** whether APIM ships in this repo at all is tracked in the root
 > [README](../../README.md) under **🔒 TO BE DETERMINED — open decisions before publish**.

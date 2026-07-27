@@ -2,7 +2,7 @@
 
 The on-stage and rehearsal scripts. Assumes [`../build/`](../build/) has already stood
 the environment up. Run these from `local/` (e.g. `.\demo\Start-LiveSite.ps1`).
-The full presenter script is [`../demo.md`](../demo.md).
+The full presenter script is [`../PRESENTER-RUNBOOK.md`](../PRESENTER-RUNBOOK.md).
 
 ## App lifecycle
 

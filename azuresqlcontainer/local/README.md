@@ -18,7 +18,7 @@ AppHost wires up the Blazor WASM UI and the DAB REST/MCP endpoint.
 
 1. **First run:** [`build/Build.ps1`](build/Build.ps1) (one-shot bootstrap), or
    [`build/Prepare-DemoEnvironment.ps1`](build/Prepare-DemoEnvironment.ps1) for a single-command prep.
-2. **On stage / rehearsal:** see [`demo/`](demo/) and the presenter script in [`../demo.md`](../demo.md).
+2. **On stage / rehearsal:** see [`demo/`](demo/) and the presenter script in [`../PRESENTER-RUNBOOK.md`](../PRESENTER-RUNBOOK.md).
 
 Run scripts from this `local/` folder (e.g. `.\build\Build.ps1`, `.\demo\Start-LiveSite.ps1`).
 Full technical tour + prerequisites: [`../README.md`](../README.md).

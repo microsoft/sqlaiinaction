@@ -8,7 +8,7 @@ The two folders that matter:
 - **[local/](local/)** — run the entire demo on a laptop. Single Docker container hosts SQL + Ollama + a Caddy TLS proxy; an Aspire AppHost wires up the Blazor WASM UI and the DAB REST/MCP endpoint.
 - **[azure/](azure/)** — a step-by-step guide (plus reference SQL) for moving the same demo to Azure: Hyperscale for the DB, Azure OpenAI for embeddings + chat, optional APIM gateway.
 
-Reference docs sit next to this README: **[demo.md](demo.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
+Reference docs sit next to this README: **[PRESENTER-RUNBOOK.md](PRESENTER-RUNBOOK.md)** (the on-stage walkthrough). The inventory of every script and folder is in [What's in here](#whats-in-here) below.
 
 ---
 
@@ -596,7 +596,7 @@ and save tokens where it doesn't.
 
 ## Walkthrough
 
-The complete keyboard-level walkthrough lives in **[demo.md](demo.md)** —
+The complete keyboard-level walkthrough lives in **[PRESENTER-RUNBOOK.md](PRESENTER-RUNBOOK.md)** —
 every SQL statement, file to open, MSSQL extension click, and agent prompt
 is there.
 

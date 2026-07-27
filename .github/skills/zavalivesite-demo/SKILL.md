@@ -9,8 +9,8 @@ description: Build / prep / run / teardown lifecycle for the "SQL and AI for Dev
 > `azuresqlcontainer` demo. Owner: Bob Ward · SQL and AI for Developers in Action.
 > This covers the **environment lifecycle**. For on-stage **incident triage**
 > (mitigate/diagnose incident N) use the separate `live-site-sql` skill.
-> For the presenter beats see `azuresqlcontainer/demo.md`; for the prompt
-> catalog see `azuresqlcontainer/prompts.md`.
+> For the presenter beats and the full prompt catalog see
+> `azuresqlcontainer/PRESENTER-RUNBOOK.md`.
 
 ---
 
@@ -147,8 +147,8 @@ Prep ends with the app running. To present:
 1. **Open the console** — browser to **http://localhost:8080** (or say `open the live site`
    → `Open-LiveSite.ps1`). Incident #5012 shows its empty/placeholder state.
 2. **Walk the beats** — the six-beat flow (schema → INSERT → hybrid search → agent
-   mitigation → cloud) is in [`demo.md`](../../../azuresqlcontainer/demo.md); the exact
-   prompt/action per beat is in [`prompts.md`](../../../azuresqlcontainer/prompts.md).
+   mitigation → cloud) and the exact prompt/action per beat are in
+   [`PRESENTER-RUNBOOK.md`](../../../azuresqlcontainer/PRESENTER-RUNBOOK.md).
    Most beats are manual VS Code / MSSQL actions.
 3. **Beat 4 (the AI moment)** — in Copilot Chat run **`Mitigate incident 5012 @live-site-sql`**.
    That hands off to the `live-site-sql` agent/skill (triage protocol), NOT this skill.

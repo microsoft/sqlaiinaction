@@ -88,7 +88,7 @@ renders live. Pulled from the [Microsoft Build 2026 session repo](https://github
 Two ways to run it: **[azuresqlcontainer/local/](azuresqlcontainer/local/)** (whole demo on a
 laptop) or **[azuresqlcontainer/azure/](azuresqlcontainer/azure/)** (lift to Azure via Bicep).
 See [azuresqlcontainer/README.md](azuresqlcontainer/README.md) for the T-SQL tour,
-[azuresqlcontainer/demo.md](azuresqlcontainer/demo.md) for the on-stage walkthrough, and
+[azuresqlcontainer/PRESENTER-RUNBOOK.md](azuresqlcontainer/PRESENTER-RUNBOOK.md) for the on-stage walkthrough, and
 [azuresqlcontainer/design.md](azuresqlcontainer/design.md) for the locked design spec.
 
 ### `hyperscale` — Azure SQL Hyperscale: vector search + AI scoring at scale
