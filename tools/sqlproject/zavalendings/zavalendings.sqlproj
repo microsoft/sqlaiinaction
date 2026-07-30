@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build">
+  <Sdk Name="Microsoft.Build.Sql" Version="2.3.0-preview.1" />
+  <PropertyGroup>
+    <Name>zavalendings</Name>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql170DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033, CI</ModelCollation>
+    <ProjectGuid>{C30BC3B8-CE31-4DF3-BE1F-974333C0E64B}</ProjectGuid>
+  </PropertyGroup>
+  <ItemGroup>
+    <Build Remove="dbo\Pre-Deployment\AddConstitutionExtendedProperty.sql" />
+    <None Include="dbo\Pre-Deployment\AddConstitutionExtendedProperty.sql" />
+    <PreDeploy Include="dbo\Pre-Deployment\AddConstitutionExtendedProperty.sql" />
+  </ItemGroup>
+</Project>
