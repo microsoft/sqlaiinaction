@@ -55,6 +55,8 @@ are the ones you drive via a prompt:
 | Beat | Type in Copilot Chat | Invokes | What happens |
 |---|---|---|---|
 | **0 — Open** | `open the live site` | `zavalivesite-demo` | `Open-LiveSite.ps1` — browser to the On-Call Console (empty state for #5012). |
+| **2 — Insert (test helper)** | `insert incident 5012` | `zavalivesite-demo` | `Insert-Incident.ps1` — securely prompts for the SA password if needed, then runs the five-feature INSERT. |
+| **3 — Search (test helper)** | `run hybrid search for incident 5012` | `zavalivesite-demo` | `Run-HybridSearch.ps1` — runs the hybrid-search query and prints the result set; show the actual plan manually in SSMS. |
 | **4b — Agent** | **`Mitigate incident 5012 @live-site-sql`** | `live-site-sql` | The `@`-mention forces the triage skill to load. Agent runs hybrid_search → `dx_*` diagnostics → generate_mitigation → writeback. |
 
 ### 4 · Tear down (after the talk)
@@ -71,7 +73,7 @@ are the ones you drive via a prompt:
 
 | # | Beat | Time | Window | Audience sees |
 |---|---|---|---|---|
-| 0 | Open on the website | 0:00–0:20 | Browser | SEV1 banner red, incident #5012 ACTIVE, AlertPayload / chips / AI panel empty. |
+| 0 | Open on the website | 0:00–0:20 | Browser | Empty console awaiting incident #5012. |
 | 1 | Schema check | 0:20–1:00 | MSSQL ext (Schema Designer) | Canvas of the 6 demo tables. Optional: Copilot Chat describes the schema in English. |
 | 2 | Five-feature INSERT → refresh | 1:00–2:00 | MSSQL ext + editor + browser | AlertPayload populates, three regex-derived chips light up, embedding length verified. |
 | 3 | Hybrid search: two indexes, one statement | 2:00–3:00 | MSSQL ext + SSMS (plan) | Vector Index Seek on `vec_archive_embedding` (DiskANN) AND Index Seek on `ix_runbook_tags`. |
@@ -107,7 +109,7 @@ the masked terminal prompt**, never in chat.
 - **Do:** `open the live site` (browser to the On-Call Console).
 - **Say:** *"This is the on-call console. In the next six minutes, the SQL that makes this
   page real will light it up — starting with one INSERT."*
-- **Audience sees:** SEV1 banner red, incident #5012 ACTIVE, alert/chips/AI panel empty.
+- **Audience sees:** the empty console awaiting incident #5012; no incident banner or details yet.
 
 ### Beat 1 — Schema check · 0:40 · MSSQL extension
 - **Do:** right-click connection `localhost,14330 / zavalivesitedb` → **Visualize and Design Schema**.
@@ -118,6 +120,8 @@ the masked terminal prompt**, never in chat.
 ### Beat 2 — Five-feature INSERT → refresh · 1:00 · MSSQL extension + browser
 - **Do:** open [local/demo/sqlscripts/05_create_incident.sql](local/demo/sqlscripts/05_create_incident.sql),
   run the INSERT batch, then run the one-line verify query in the same file. Alt-tab to the browser and **refresh**.
+- **Test helper:** in Copilot Chat, type `insert incident 5012` to run the same SQL through
+  `Insert-Incident.ps1`; type the SA password only at the masked terminal prompt.
 - **Say:** *"One statement just used the native JSON type, REGEXP_MATCHES, FOR JSON shaping, and
   AI_GENERATE_EMBEDDINGS — five SQL Server 2025 features to create this incident row."*
 - **Audience sees:** AlertPayload populates; three regex-derived chips light up (`1205`, `9114.10212`,
@@ -128,6 +132,8 @@ the masked terminal prompt**, never in chat.
   and point to the vector side (`vector_distance` over `vec_archive_embedding`) UNION ALL the JSON side
   (`OPENJSON` over `Runbook.Tags`). Run [local/demo/sqlscripts/06_hybrid_search.sql](local/demo/sqlscripts/06_hybrid_search.sql)
   and show the actual plan **in SSMS**.
+- **Test helper:** in Copilot Chat, type `run hybrid search for incident 5012` to execute the
+  query through `Run-HybridSearch.ps1`; type the SA password only at the masked terminal prompt.
 - **Say:** *"Same query, two specialized index families, one optimizer plan. I'm showing the plan
   in SSMS because VS Code plan rendering for vector operators is still inconsistent."*
 - **Audience sees:** in the plan — **Vector Index Seek** on `vec_archive_embedding` (DiskANN) AND

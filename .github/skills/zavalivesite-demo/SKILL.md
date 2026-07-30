@@ -22,6 +22,8 @@ Trigger on any of:
 - "start the SQL container" / "start the live site"
 - "pull the latest image" / "recreate the container"
 - "test SQL connectivity"
+- "insert incident 5012" / "insert the incident"
+- "run hybrid search for incident 5012" / "test the hybrid search"
 - "reset for beat 2" / "reset the agent test state"
 - "tear down / teardown the demo" / "remove the container"
 
@@ -106,6 +108,18 @@ before launching the AppHost.
 Or a one-shot check without the script:
 ```powershell
 & sqlcmd -S localhost,14330 -U sa -P "$env:SQLAI_SA_PASSWORD" -C -b -h -1 -W -Q "SELECT CONVERT(varchar(30),SERVERPROPERTY('ProductVersion')) + ' | ' + CONVERT(varchar(40),SERVERPROPERTY('Edition'));"
+```
+
+**Insert incident 5012** — runs the five-feature INSERT for Beat 2. If the
+password environment variable is unavailable, prompts for it securely in the terminal:
+```powershell
+& 'C:\sqlaiinaction\azuresqlcontainer\local\demo\Insert-Incident.ps1'
+```
+
+**Run hybrid search for incident 5012** — executes the Beat 3 hybrid-search
+query and prints its result set. The actual execution plan remains a manual SSMS step:
+```powershell
+& 'C:\sqlaiinaction\azuresqlcontainer\local\demo\Run-HybridSearch.ps1'
 ```
 
 **Remove just the SQL container** (clean redeploy):

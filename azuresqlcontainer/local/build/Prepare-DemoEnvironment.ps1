@@ -270,7 +270,7 @@ if ($SkipStart) {
     Invoke-Step -Number 6 -Name 'Start LiveSite (AppHost + DAB + web)' -Action {
         # Ensure Start-LiveSite has the SQL credentials/context it expects.
         $env:SQLAI_SA_PASSWORD = $SaPassword
-        $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sa;Password=$SaPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
+        $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sa;Password=$SaPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=300"
 
         & "$PSScriptRoot\..\demo\Start-LiveSite.ps1"
         if ($LASTEXITCODE -ne 0) {

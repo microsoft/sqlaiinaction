@@ -16,6 +16,7 @@ The full presenter script is [`../PRESENTER-RUNBOOK.md`](../PRESENTER-RUNBOOK.md
 | Script | Purpose |
 |---|---|
 | [`Insert-Incident.ps1`](Insert-Incident.ps1) | Beat 1: the five-feature INSERT that creates incident 5012. |
+| [`Run-HybridSearch.ps1`](Run-HybridSearch.ps1) | Beat 3 test helper: run the hybrid-search query and print its result set. |
 | [`Generate-Mitigation.ps1`](Generate-Mitigation.ps1) | Beat 4 fallback — run mitigation from the shell instead of the agent. |
 
 ## Reset / warm between rehearsals

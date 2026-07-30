@@ -14,7 +14,9 @@ param(
 )
 
 if ([string]::IsNullOrEmpty($Password)) {
-    throw 'Password required. Pass -Password or set $env:SQLAI_SA_PASSWORD.'
+    $securePassword = Read-Host 'SA password (match container)' -AsSecureString
+    $credential = [pscredential]::new($User, $securePassword)
+    $Password = $credential.GetNetworkCredential().Password
 }
 
 $script = Join-Path $PSScriptRoot 'sqlscripts\05_create_incident.sql'

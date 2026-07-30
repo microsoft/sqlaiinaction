@@ -41,7 +41,8 @@ runbook; this skill is the pace-setter and router over them.
 This skill guides the *walkthrough*. For environment lifecycle, route to the demo's build skill
 and surface the exact trigger phrase (the runbooks list them under **Before you start** / **Reset**):
 
-- **azuresqlcontainer** — `prep the demo`, `open the live site`, `reset the agent test state`,
+- **azuresqlcontainer** — `prep the demo`, `open the live site`, `insert incident 5012`,
+  `run hybrid search for incident 5012`, `reset the agent test state`,
   `tear down the demo` → `zavalivesite-demo` skill. The on-stage triage prompt
   `Mitigate incident 5012 @live-site-sql` is owned by the `live-site-sql` agent/skill.
 - **hyperscale** — `build the hyperscale demo` → `hyperscaleai` skill. Live run is
