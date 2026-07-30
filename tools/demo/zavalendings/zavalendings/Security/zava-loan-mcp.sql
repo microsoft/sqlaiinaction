@@ -1,0 +1,5 @@
+CREATE USER [zava-loan-mcp] FOR EXTERNAL PROVIDER;
+
+
+GO
+
