@@ -146,9 +146,9 @@
                                     {
                                         <div style="font-size:0.9rem;">@r.GetString()</div>
                                     }
-                                    @if (step.TryGetProperty("verify", out var v))
+                                    @if (step.TryGetProperty("verify", out var v) && v.ValueKind != JsonValueKind.Null)
                                     {
-                                        <div style="font-size:1rem;color:#222;margin-top:4px;"><strong>Verify:</strong> @v.GetString()</div>
+                                        <div style="font-size:1rem;color:#222;margin-top:4px;"><strong>Verify:</strong> @(v.ValueKind == JsonValueKind.String ? v.GetString() : v.GetRawText())</div>
                                     }
                                 </li>
                             }

@@ -38,7 +38,7 @@ if (-not $env:SQLAI_SQL_CONNECTION_STRING) {
         throw 'SQLAI_SQL_CONNECTION_STRING is not set and SQLAI_SA_PASSWORD is missing. Set one of them before launching AppHost.'
     }
 
-    $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sa;Password=$env:SQLAI_SA_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=180"
+    $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,14330;Database=zavalivesitedb;User Id=sa;Password=$env:SQLAI_SA_PASSWORD;TrustServerCertificate=True;Encrypt=True;Command Timeout=300"
 }
 
 $apphostDir = Join-Path $PSScriptRoot '..\dotnet\AppHost'

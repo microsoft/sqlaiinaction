@@ -20,14 +20,15 @@ var builder = DistributedApplication.CreateBuilder(new DistributedApplicationOpt
 //   $env:SQLAI_SQL_CONNECTION_STRING =
 //     "Server=host.docker.internal,14330;Database=zavalivesitedb;" +
 //     "User Id=sa;Password=<from env>;TrustServerCertificate=True;" +
-//     "Encrypt=True;Command Timeout=180"
+//     "Encrypt=True;Command Timeout=300"
 //
-// Command Timeout=180 — raised from the SqlClient default of 30s because
+// Command Timeout=300 — raised from the SqlClient default of 30s because
 // dbo.usp_GenerateMitigation calls sp_invoke_external_rest_endpoint to a
-// local phi4-mini composer that takes ~75s end-to-end. With the default
-// 30s timeout, the MCP tool call from the Copilot CLI fails before the
-// composer returns, and the agent falls back to reading stale
-// ProposedMitigation. Microsoft.Data.SqlClient honors `Command Timeout`
+// local phi4-mini composer that takes ~75s end-to-end, but can exceed
+// 180s on a cold model load. With too small a timeout, the MCP tool call
+// from the Copilot CLI fails with "Execution Timeout Expired" before the
+// composer returns (even though the proc later commits), and the agent
+// falls back to reading stale ProposedMitigation. Microsoft.Data.SqlClient honors `Command Timeout`
 // as a connection-string keyword since v2.1; sets the default
 // SqlCommand.CommandTimeout for every command opened on the connection.
 var sqlConnValue = Environment.GetEnvironmentVariable("SQLAI_SQL_CONNECTION_STRING")
