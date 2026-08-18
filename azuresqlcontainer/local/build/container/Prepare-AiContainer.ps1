@@ -110,7 +110,8 @@ Write-Host "=== Step 1: copy install artifacts into container ===" -ForegroundCo
 foreach ($f in $artifacts) {
     Copy-IntoContainer -Local (Join-Path $SkillFolder $f) -Remote "/tmp/ai-prereq/$f"
 }
-Invoke-InContainer 'Step 1b: chmod +x scripts' @('sh','-c','chmod +x /tmp/ai-prereq/*.sh; cp /tmp/ai-prereq/Caddyfile /etc/caddy/Caddyfile')
+# Strip CRLF line endings (Windows checkouts) so /bin/sh can parse the scripts.
+Invoke-InContainer 'Step 1b: normalize line endings + chmod +x scripts' @('sh','-c','for f in /tmp/ai-prereq/*.sh /tmp/ai-prereq/Caddyfile; do sed -i "s/\r$//" "$f"; done; chmod +x /tmp/ai-prereq/*.sh; cp /tmp/ai-prereq/Caddyfile /etc/caddy/Caddyfile')
 
 # ---- Step 2: install ollama (idempotent — script no-ops if already installed) ----
 Invoke-InContainer 'Step 2: install Ollama' @('sh','/tmp/ai-prereq/01-install-ollama.sh')

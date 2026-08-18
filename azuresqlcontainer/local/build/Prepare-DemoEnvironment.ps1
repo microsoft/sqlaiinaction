@@ -12,8 +12,9 @@
       2. deploy-prestage.ps1        (drop/recreate + seed database)
       3. Reset-ForBeat2.ps1         (rewind to pre-Beat-1 state)
       4. Warmup-Ai.ps1              (preload chat + embedding models)
-      5. Verify-Build.ps1           (required health checks)
-      6. Start-LiveSite.ps1         (optional; starts AppHost + DAB + web)
+      5. .vscode/mcp.json           (register the zavalivesite-sql MCP server)
+      6. Verify-Build.ps1           (required health checks)
+      7. Start-LiveSite.ps1         (optional; starts AppHost + DAB + web)
 
     This script intentionally re-runs deploy-prestage to guarantee a clean
     database every time, even if zavalivesitedb already exists.
@@ -253,7 +254,43 @@ Invoke-Step -Number 4 -Name 'Warm AI models' -Action {
     }
 }
 
-Invoke-Step -Number 5 -Name 'Verify required prereqs' -Action {
+# .vscode/ is gitignored, so a fresh clone has no MCP registration and Beat 4
+# fails with "MCP server not running". Write it here so prep is self-sufficient.
+Invoke-Step -Number 5 -Name 'Register zavalivesite-sql MCP server (.vscode/mcp.json)' -Action {
+    $repoRoot = (Resolve-Path "$PSScriptRoot\..\..\..").Path
+    $mcpPath  = Join-Path $repoRoot '.vscode\mcp.json'
+    $mcpUrl   = 'http://localhost:8765/mcp'
+
+    if (Test-Path $mcpPath) {
+        $config = Get-Content $mcpPath -Raw | ConvertFrom-Json
+    } else {
+        New-Item -ItemType Directory -Force -Path (Split-Path $mcpPath) | Out-Null
+        $config = [pscustomobject]@{ servers = [pscustomobject]@{}; inputs = @() }
+    }
+
+    if (-not $config.PSObject.Properties['servers']) {
+        $config | Add-Member -NotePropertyName 'servers' -NotePropertyValue ([pscustomobject]@{})
+    }
+
+    $existing = $config.servers.PSObject.Properties['zavalivesite-sql']
+    if ($existing -and $existing.Value.url -eq $mcpUrl) {
+        Write-Host "  [ OK ] zavalivesite-sql already registered -> $mcpUrl" -ForegroundColor Green
+        return
+    }
+
+    $server = [pscustomobject]@{ type = 'http'; url = $mcpUrl }
+    if ($existing) {
+        $config.servers.'zavalivesite-sql' = $server
+    } else {
+        $config.servers | Add-Member -NotePropertyName 'zavalivesite-sql' -NotePropertyValue $server
+    }
+
+    $config | ConvertTo-Json -Depth 10 | Set-Content -Path $mcpPath -Encoding utf8
+    Write-Host "  [ OK ] wrote $mcpPath" -ForegroundColor Green
+    Write-Host "  [INFO] In VS Code: Command Palette -> 'MCP: List Servers' -> start 'zavalivesite-sql'." -ForegroundColor DarkGray
+}
+
+Invoke-Step -Number 6 -Name 'Verify required prereqs' -Action {
     & "$PSScriptRoot\Verify-Build.ps1" `
         -ContainerName $ContainerName `
         -SqlPort $SqlPort `
@@ -264,10 +301,10 @@ Invoke-Step -Number 5 -Name 'Verify required prereqs' -Action {
 }
 
 if ($SkipStart) {
-    Write-Host "`n=== Step 6 - Start-LiveSite.ps1 ===" -ForegroundColor Cyan
+    Write-Host "`n=== Step 7 - Start-LiveSite.ps1 ===" -ForegroundColor Cyan
     Write-Host '  [SKIP] skipped (-SkipStart)' -ForegroundColor DarkYellow
 } else {
-    Invoke-Step -Number 6 -Name 'Start LiveSite (AppHost + DAB + web)' -Action {
+    Invoke-Step -Number 7 -Name 'Start LiveSite (AppHost + DAB + web)' -Action {
         # Ensure Start-LiveSite has the SQL credentials/context it expects.
         $env:SQLAI_SA_PASSWORD = $SaPassword
         $env:SQLAI_SQL_CONNECTION_STRING = "Server=host.docker.internal,$SqlPort;Database=zavalivesitedb;User Id=sa;Password=$SaPassword;TrustServerCertificate=True;Encrypt=True;Command Timeout=300"
