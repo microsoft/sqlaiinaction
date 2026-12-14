@@ -22,7 +22,8 @@
 #     how DAB exposes stored-proc entities. The agent will route correctly
 #     either way, but explicit names cut tokens + reduce the chance of it
 #     hallucinating a different tool.
-#   - --allow-all-tools is required for non-interactive (-p) mode.
+#   - Only the six required MCP tools are exposed and auto-approved.
+#     Shell/file-write capabilities are explicitly denied.
 #   - --output-format json gives JSONL we can parse later if we want
 #     per-tool-call timings; today we only care about wall-clock.
 
@@ -30,6 +31,7 @@
 param(
     [int]    $IncidentId = 5012,
     [string] $Model      = 'claude-opus-4.7',
+    [ValidatePattern('^[a-zA-Z0-9_-]{1,32}$')]
     [string] $McpServer  = 'zavalivesite-sql',
 
     # If set, transcript + JSONL are written here. Default: per-run file in TEMP.
@@ -140,6 +142,21 @@ runbook ids inline.
 "@
 
 # --- 3. Invoke -------------------------------------------------------------
+$requiredTools = @(
+    'read_records',
+    'hybrid_search',
+    'dx_index_exists',
+    'dx_resource_pressure',
+    'dx_deadlock_recent',
+    'generate_mitigation'
+)
+# Availability uses CLI-qualified names; approval uses server(tool) selectors.
+$toolArguments = @('--available-tools') + @($requiredTools | ForEach-Object { "$McpServer-$_" })
+foreach ($tool in $requiredTools) {
+    $toolArguments += @('--allow-tool', "$McpServer($tool)")
+}
+$toolArguments += @('--deny-tool', 'shell', '--deny-tool', 'write', '--disable-builtin-mcps')
+
 Write-Host "[Test-AgentPath] Invoking copilot --model $Model" -ForegroundColor Cyan
 Write-Host "  Transcript: $TranscriptPath" -ForegroundColor DarkGray
 
@@ -148,7 +165,7 @@ $exit = 0
 try {
     copilot -p $prompt `
         --model $Model `
-        --allow-all-tools `
+        @toolArguments `
         --output-format json `
         --no-color 2>&1 |
         Tee-Object -FilePath $TranscriptPath

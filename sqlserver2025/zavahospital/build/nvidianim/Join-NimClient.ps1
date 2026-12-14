@@ -12,9 +12,9 @@
          kubectl / `az aks get-credentials` using -Subscription/-ResourceGroup/
          -ClusterName).
       2. Map the fixed alias (nim-aks.local) to that IP in the Windows hosts file.
-      3. Live-pull the cluster's existing TLS certificate from the endpoint and
-         import it into the Windows Trusted Root store, so SQL Server trusts the
-         HTTPS endpoint. Optionally restart SQL.
+      3. Import the cluster owner's independently obtained public TLS certificate
+         into the Windows Trusted Root store, so SQL Server trusts the HTTPS
+         endpoint. Optionally restart SQL.
 
     It makes NO changes to the AKS cluster: no cert regeneration, no NIM redeploy,
     no ingress edit, no k8s secret changes. Unlike Setup-NimOnAks.ps1 /
@@ -30,6 +30,11 @@
 .PARAMETER IngressIP
     AKS ingress public IP. If omitted, it is auto-detected via kubectl (falling
     back to `az aks get-credentials` with the Azure params below).
+
+.PARAMETER CertificatePath
+    Public TLS certificate (tls.cer) obtained from the cluster owner over an
+    authenticated channel. Never use a certificate downloaded from the untrusted
+    endpoint itself. No private key is needed.
 
 .PARAMETER RestartSql
     Restart SQL Server after importing the cert so it reloads the Trusted Root
@@ -55,20 +60,22 @@
     AKS cluster name for the auto-detect fallback. Default: aks-nvidianim.
 
 .EXAMPLE
-    # Attach this machine — carry nothing over. Finds the ingress IP (kubectl / az)
-    # and live-pulls the served cert straight from the endpoint:
-    .\Join-NimClient.ps1 -Subscription 00000000-0000-0000-0000-000000000000 -RestartSql -Test
+    # Obtain tls.cer from the cluster owner first; auto-detect the ingress IP:
+    .\Join-NimClient.ps1 -CertificatePath .\tls.cer -Subscription 00000000-0000-0000-0000-000000000000 -RestartSql -Test
 
 .EXAMPLE
-    # Same flow, but this machine has no kubectl/az context — pass the IP (a value,
-    # not a file); the cert is still live-pulled from the endpoint:
-    .\Join-NimClient.ps1 -IngressIP 4.155.10.20 -RestartSql -Test
+    # Same flow, but this machine has no kubectl/az context:
+    .\Join-NimClient.ps1 -CertificatePath .\tls.cer -IngressIP 4.155.10.20 -RestartSql -Test
 #>
 [CmdletBinding()]
 param(
+    [Parameter(Mandatory)]
+    [string]$CertificatePath,
+    [ValidatePattern('^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$')]
     [string]$Hostname       = 'nim-aks.local',
     [string]$IngressIP,
     [switch]$RestartSql,
+    [ValidatePattern('^[a-zA-Z0-9_$.-]+$')]
     [string]$SqlServiceName = 'MSSQLSERVER',
     [switch]$Test,
     [string]$Subscription,
@@ -78,6 +85,20 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+$certPath = (Resolve-Path -LiteralPath $CertificatePath).ProviderPath
+$cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2($certPath)
+if ($cert.HasPrivateKey) {
+    throw "Provide only the public tls.cer certificate, not a private key/PFX."
+}
+if ($cert.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::DnsName, $false) -ne $Hostname) {
+    throw "The supplied certificate does not match hostname '$Hostname'."
+}
+if ($cert.NotBefore -gt (Get-Date) -or $cert.NotAfter -le (Get-Date)) {
+    throw "The supplied certificate is expired or not yet valid. Obtain the current certificate from the cluster owner."
+}
+# Snapshot the authenticated certificate so a file swap cannot change what is trusted.
+$certBase64 = [Convert]::ToBase64String($cert.RawData)
 
 Write-Host "=== Join NIM client — ZavaHospital ===" -ForegroundColor Cyan
 Write-Host "Hostname: $Hostname"
@@ -115,6 +136,7 @@ if (-not $IngressIP) {
 } else {
     Write-Host "  Using provided ingress IP: $IngressIP" -ForegroundColor Green
 }
+$IngressIP = [System.Net.IPAddress]::Parse($IngressIP).ToString()
 
 # ============================================================
 # 2. Add hosts file entry (elevated; skipped if already present)
@@ -123,46 +145,35 @@ Write-Host "[2/3] Mapping $Hostname -> $IngressIP in the hosts file ..." -Foregr
 
 $entry = "$IngressIP  $Hostname"
 $hostsCmd = @"
+`$ErrorActionPreference = 'Stop'
 if (-not (Select-String -Path 'C:\Windows\System32\drivers\etc\hosts' -Pattern '$([regex]::Escape($Hostname))' -Quiet)) {
     Add-Content -Path 'C:\Windows\System32\drivers\etc\hosts' -Value '$entry'
 }
 "@
-Start-Process powershell -Verb RunAs -ArgumentList "-Command", $hostsCmd -Wait
+$hostsProcess = Start-Process powershell -Verb RunAs -ArgumentList "-Command", $hostsCmd -Wait -PassThru
+if ($hostsProcess.ExitCode -ne 0) { throw "Hosts file update failed (exit $($hostsProcess.ExitCode))." }
 Write-Host "  hosts entry ensured: $entry" -ForegroundColor Green
 
 # ============================================================
-# 3. Live-pull + import the cluster TLS cert into Trusted Root
+# 3. Import the independently obtained cluster TLS cert into Trusted Root
 # ============================================================
-Write-Host "[3/3] Importing the endpoint TLS certificate into Windows Trusted Root ..." -ForegroundColor Yellow
+Write-Host "[3/3] Importing the supplied TLS certificate into Windows Trusted Root ..." -ForegroundColor Yellow
+Write-Host "  Certificate thumbprint: $($cert.Thumbprint)" -ForegroundColor DarkGray
 
-# Pull the served certificate straight from the endpoint via openssl s_client.
-# Nothing is carried from any other machine — this works on a brand-new laptop.
-Write-Host "  Pulling the served cert from ${IngressIP}:443 ..." -ForegroundColor DarkGray
-
-$openssl = Get-Command openssl -ErrorAction SilentlyContinue
-if (-not $openssl) {
-    $openssl = Get-ChildItem "C:\Program Files\Git" -Recurse -Filter "openssl.exe" -ErrorAction SilentlyContinue |
-               Where-Object { $_.FullName -like '*\usr\bin\*' } | Select-Object -First 1
-    if ($openssl) { $openssl = $openssl.FullName } else {
-        throw "openssl not found. Install Git for Windows or add openssl to PATH."
-    }
-} else {
-    $openssl = $openssl.Source
+$importCmd = @"
+`$ErrorActionPreference = 'Stop'
+`$cert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(,[Convert]::FromBase64String('$certBase64'))
+`$store = New-Object System.Security.Cryptography.X509Certificates.X509Store('Root', 'LocalMachine')
+try {
+    `$store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+    `$store.Add(`$cert)
+} finally {
+    `$store.Close()
 }
-
-$sClientOut = "Q`n" | & $openssl s_client -connect "${IngressIP}:443" -servername $Hostname 2>$null
-$sClientText = $sClientOut -join "`n"
-$match = [regex]::Match($sClientText, '(?s)-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----')
-if (-not $match.Success) {
-    throw "Could not read a certificate from ${IngressIP}:443. Check the endpoint is reachable."
-}
-
-$certFile = Join-Path $env:TEMP "nim-$Hostname.cer"
-Set-Content -Path $certFile -Value $match.Value -Encoding Ascii
-Write-Host "  Live-pulled cert saved to: $certFile" -ForegroundColor DarkGray
-
-# Trusted Root store requires admin — use elevated PowerShell
-Start-Process powershell -Verb RunAs -ArgumentList "-Command", "Import-Certificate -FilePath '$certFile' -CertStoreLocation 'Cert:\LocalMachine\Root'" -Wait
+"@
+$encodedImport = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($importCmd))
+$importProcess = Start-Process powershell -Verb RunAs -ArgumentList "-NoProfile", "-EncodedCommand", $encodedImport -Wait -PassThru
+if ($importProcess.ExitCode -ne 0) { throw "Certificate import failed (exit $($importProcess.ExitCode))." }
 Write-Host "  Certificate imported to Cert:\LocalMachine\Root" -ForegroundColor Green
 
 # ============================================================
@@ -171,7 +182,8 @@ Write-Host "  Certificate imported to Cert:\LocalMachine\Root" -ForegroundColor 
 if ($RestartSql) {
     Write-Host ""
     Write-Host "Restarting SQL Server service '$SqlServiceName' ..." -ForegroundColor Yellow
-    Start-Process powershell -Verb RunAs -ArgumentList "-Command", "Restart-Service '$SqlServiceName' -Force" -Wait
+    $restartProcess = Start-Process powershell -Verb RunAs -ArgumentList "-Command", "Restart-Service '$SqlServiceName' -Force -ErrorAction Stop" -Wait -PassThru
+    if ($restartProcess.ExitCode -ne 0) { throw "SQL Server restart failed (exit $($restartProcess.ExitCode))." }
     Write-Host "  SQL Server restarted." -ForegroundColor Green
 } else {
     Write-Host ""
@@ -185,8 +197,8 @@ if ($RestartSql) {
 if ($Test) {
     Write-Host ""
     Write-Host "Verifying https://$Hostname (proves hosts mapping + trusted cert) ..." -ForegroundColor Cyan
-    try { & (Join-Path $scriptDir 'test-embedding.ps1') -Hostname $Hostname } catch { Write-Warning "  Embeddings test FAILED: $($_.Exception.Message)" }
-    try { & (Join-Path $scriptDir 'test-chat.ps1')      -Hostname $Hostname } catch { Write-Warning "  Chat test FAILED: $($_.Exception.Message)" }
+    & (Join-Path $scriptDir 'test-embedding.ps1') -Hostname $Hostname
+    & (Join-Path $scriptDir 'test-chat.ps1') -Hostname $Hostname
 }
 
 # ============================================================

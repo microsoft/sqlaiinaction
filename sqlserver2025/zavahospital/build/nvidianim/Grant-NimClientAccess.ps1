@@ -98,10 +98,11 @@ if ($existing) {
 Write-Host ""
 Write-Host "=== Done — your colleague can now run (from a LOCAL-ADMIN shell on her machine): ===" -ForegroundColor Cyan
 if ($Subscription) {
-    Write-Host "  .\Join-NimClient.ps1 -Subscription $Subscription -RestartSql -Test" -ForegroundColor White
+    Write-Host "  .\Join-NimClient.ps1 -CertificatePath .\tls.cer -Subscription $Subscription -RestartSql -Test" -ForegroundColor White
 } else {
-    Write-Host "  .\Join-NimClient.ps1 -Subscription <azure-subscription-guid> -RestartSql -Test" -ForegroundColor White
+    Write-Host "  .\Join-NimClient.ps1 -CertificatePath .\tls.cer -Subscription <azure-subscription-guid> -RestartSql -Test" -ForegroundColor White
 }
 Write-Host ""
 Write-Host "She still needs LOCAL ADMIN on her machine (UAC) + outbound TCP 443 to the ingress." -ForegroundColor DarkGray
-Write-Host "To skip Azure access entirely she can instead use:  .\Join-NimClient.ps1 -IngressIP <ip> -RestartSql -Test" -ForegroundColor DarkGray
+Write-Host "Share only the public k8s\tls.cer with her over an authenticated channel; never share tls.key or tls.pfx." -ForegroundColor DarkGray
+Write-Host "To skip Azure access entirely she can instead use:  .\Join-NimClient.ps1 -CertificatePath .\tls.cer -IngressIP <ip> -RestartSql -Test" -ForegroundColor DarkGray

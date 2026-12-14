@@ -96,4 +96,4 @@ if (-not $RestartSql) {
 
 Write-Host ""
 Write-Host "=== NIM client config removed on this machine ===" -ForegroundColor Green
-Write-Host "Re-attach any time with: .\Join-NimClient.ps1" -ForegroundColor Cyan
+Write-Host "Re-attach any time with: .\Join-NimClient.ps1 -CertificatePath .\tls.cer" -ForegroundColor Cyan
