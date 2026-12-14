@@ -39,7 +39,7 @@ The hostname `nim-aks.local` resolves via Windows hosts file to the AKS ingress 
 - **kubectl** — auto-installed by `create-aks-cluster.ps1` (via `az aks install-cli`) on the cluster-owner machine. On an additional machine it is needed only to auto-detect the ingress IP; skip it entirely by passing `Join-NimClient.ps1 -IngressIP <ip>`.
 - SQL Server 2025 instance (localhost, Windows auth)
 - Ability to run elevated — the client scripts (`Join-NimClient.ps1`, `Remove-NimClient.ps1`, `switch-hostname.ps1`) prompt for admin/UAC to edit the Windows hosts file and the Trusted Root store
-- **OpenSSL on PATH** (ships with Git for Windows) — required only for the additional-machine path: `Join-NimClient.ps1` live-pulls the endpoint's TLS cert with `openssl s_client`
+- **Public TLS certificate for additional machines** — obtain the existing `k8s\tls.cer` from the cluster owner over an authenticated channel. Join no longer downloads or trusts certificates from an unauthenticated endpoint. OpenSSL is needed only for cluster-owner certificate generation.
 
 ## Quick Start
 
@@ -140,25 +140,26 @@ When the cluster + NIM were already stood up on another computer (by
 cluster. Do **not** run `Setup-NimOnAks.ps1` / `switch-hostname.ps1` here — they
 would regenerate the TLS cert and break the first machine.
 
-This needs **no state carried from any other machine** — `Join-NimClient.ps1`
-acquires everything it needs live from the running cluster/endpoint (ingress IP
-and the served TLS cert), so it works on a brand-new laptop out of the box.
+First obtain the existing **public** `k8s\tls.cer` from the cluster owner over an
+authenticated channel. Do not copy `tls.key` or `tls.pfx`, regenerate the
+certificate, or download a certificate from the untrusted endpoint to establish
+trust. Name and validity checks alone cannot authenticate a certificate.
 
 ```powershell
 cd build\nvidianim
 
-# Carry NOTHING over. It finds the ingress IP (kubectl / az) and live-pulls the
-# served cert straight from the endpoint — no cert file, no saved state:
-.\Join-NimClient.ps1 -Subscription <azure-subscription-guid> -RestartSql -Test
+# Use the public certificate received from the cluster owner.
+# The ingress IP is still auto-detected (kubectl / az):
+.\Join-NimClient.ps1 -CertificatePath .\tls.cer -Subscription <azure-subscription-guid> -RestartSql -Test
 ```
 
 > If this machine has no kubectl/az context, add `-IngressIP <aks-ingress-ip>`
 > (just a value you read on the cluster machine with
-> `kubectl get ingress nim-ingress`). The cert is still live-pulled from the endpoint.
+> `kubectl get ingress nim-ingress`). `-CertificatePath .\tls.cer` is still required.
 
 `Join-NimClient.ps1` does only three local things — **no cluster changes**:
 1. Maps `nim-aks.local` → ingress IP in the Windows hosts file.
-2. Live-pulls the cluster's TLS cert from the endpoint and imports it into Windows Trusted Root.
+2. Checks the supplied public certificate's hostname and validity, then imports those same certificate bytes into Windows Trusted Root. It never acquires trust from the endpoint.
 3. Restarts SQL Server (with `-RestartSql`) so it trusts the endpoint.
 
 Add `-Test` to verify both endpoints over `https://nim-aks.local` immediately after
@@ -188,8 +189,9 @@ What a colleague needs to attach their own machine:
   .\Grant-NimClientAccess.ps1 -PrincipalId <colleague-upn-or-object-id> -Subscription <azure-subscription-guid>
   ```
 - **Skip Azure entirely** — if you give the colleague the ingress IP directly, they
-  run `Join-NimClient.ps1 -IngressIP <ip> -RestartSql -Test` and need **no Azure
-  access at all** (just local admin + outbound TCP 443 to the endpoint).
+  run `Join-NimClient.ps1 -CertificatePath .\tls.cer -IngressIP <ip> -RestartSql -Test`
+  and need **no Azure access at all** (just the authenticated public certificate,
+  local admin + outbound TCP 443 to the endpoint).
 
 ### Grant a colleague access to run Join (cluster owner)
 
@@ -228,14 +230,18 @@ $env:PATH += ";$HOME\.azure-kubectl;$HOME\.azure-kubelogin"
 # 1. Remove the local client config (hosts entry + Trusted Root cert) and restart SQL:
 .\Remove-NimClient.ps1 -RestartSql          # UAC prompt
 
-# 2. Re-attach — auto-detects the ingress IP, live-pulls the cert, restarts SQL, verifies:
-.\Join-NimClient.ps1 -RestartSql -Test      # UAC prompts (hosts, cert import, SQL restart)
+# 2. Re-attach with the public certificate obtained from the cluster owner:
+.\Join-NimClient.ps1 -CertificatePath .\k8s\tls.cer -RestartSql -Test
 ```
 
 Each script **self-elevates** — accept the UAC prompt(s). Because `-Test` calls the
 endpoints over `https://nim-aks.local` with no cert-check bypass, a passing run proves
 the hosts mapping resolves *and* the freshly imported cert is trusted. If `Join` can't
 auto-detect the IP (no kubectl/az context), add `-IngressIP <aks-ingress-ip>`.
+
+For isolated certificate-bootstrap regression tests, run
+`Invoke-Pester .\Join-NimClient.Tests.ps1` in PowerShell 7 with Pester installed.
+These tests mock elevation and do not change the hosts file or certificate store.
 
 ## File Layout
 

@@ -46,6 +46,27 @@ production?" close, and it uses exactly the two artifacts in this folder:
 
 The audience reads two URLs and one proc body: **same code, cloud backend.**
 
+### Mitigation trust boundary
+
+Both mitigation procedures serialize incident notes, retrieved context, and
+caller-reported diagnostics into a JSON data document separate from system
+instructions. `DiagnosticsJson` must be a JSON object; it is not independently
+authenticated telemetry. Model output remains untrusted, advisory JSON stored
+in `ProposedMitigation`, never executed as SQL. An authorized operator must
+validate evidence and review every action before applying it. Prompt boundaries
+reduce ambiguity but do not guarantee immunity to prompt injection.
+
+The local [`Test-AgentPath.ps1`](../local/diagnostics/Test-AgentPath.ps1) harness
+exposes and approves only its six required MCP tools, with shell and file writes
+denied. It does not grant blanket tool approval.
+
+Regression tests: run the local diagnostics
+[`Test-AgentPath.Tests.ps1`](../local/diagnostics/Test-AgentPath.Tests.ps1) and
+[`Test-MitigationPrompt.Tests.ps1`](../local/diagnostics/Test-MitigationPrompt.Tests.ps1)
+with Pester in PowerShell 7. The former mocks the CLI and HTTP; the latter needs
+SQL Server 2025 on localhost with Windows authentication and the `SqlServer`
+module. SQL tests use session-local temp tables only and make no model calls.
+
 ---
 
 ## What changes — and what doesn't
